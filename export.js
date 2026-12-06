@@ -252,7 +252,11 @@ async function laporan(S, lampiranSaja) {
   const X = window.docx; const md = model(S, lampiranSaja); const { I, nama } = md; const R = S.rapor;
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, BorderStyle, PageOrientation, Footer, PageNumber, NumberFormat, HeadingLevel, ImageRun, LevelFormat, VerticalAlign, Bookmark, PageReference, TabStopType, LeaderType } = X;
   const heads = []; md.secs.forEach(s => s.b.forEach(b => { if (b.t === 'h1' || b.t === 'h2' || b.t === 'hc') { b.bm = 'bab' + heads.length; heads.push(b); } }));
-  const hrun = (b, sz) => b.bm ? [new Bookmark({ id: b.bm, children: [run(b.text, { size: sz, bold: true })] })] : [run(b.text, { size: sz, bold: true })];
+  const hrun = (b, sz) => {
+    const m = b.t === 'h1' && String(b.text).match(/^(BAB [IVX]+) (.+)$/);
+    const rs = m ? [run(m[1], { size: sz, bold: true }), new TextRun({ text: m[2], break: 1, font: F, size: sz, bold: true })] : [run(b.text, { size: sz, bold: true })];
+    return b.bm ? [new Bookmark({ id: b.bm, children: rs })] : rs;
+  };
   const B = { style: BorderStyle.SINGLE, size: 4, color: '666666' }; const borders = { top: B, bottom: B, left: B, right: B };
   const run = (t, o = {}) => new TextRun({ text: String(t == null ? '' : t), font: F, size: o.size > 24 ? o.size : 24, bold: o.bold, italics: o.it, color: o.color, underline: o.underline ? {} : undefined });
   const cell = (t, w, o = {}) => new TableCell({ borders, width: { size: Math.round(w), type: WidthType.DXA }, columnSpan: o.span, verticalAlign: VerticalAlign.TOP, shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 40, bottom: 40, left: 80, right: 80 },
@@ -346,7 +350,7 @@ function pratinjau(S, lampiranSaja) {
       case 'cover': { const th = (I.tanggal ? new Date(I.tanggal + 'T00:00:00') : new Date()).getFullYear();
         return `<div class="pv-cover"><div class="t1">LAPORAN<br>PERENCANAAN BERBASIS DATA (PBD)<br>DAN RANCANGAN ARKAS<br>TAHUN ANGGARAN ${e(I.tahun)}</div><div class="t2">Berdasarkan Rapor Pendidikan Tahun ${e(R.tahun)}</div>${I.logo ? `<img src="${I.logo}" alt="Logo sekolah">` : '<div class="nologo"></div>'}<div>Disusun oleh:</div><div class="t3">${e(md.nama.toUpperCase())}</div><div>${I.npsn ? 'NPSN ' + e(I.npsn) : ''}</div><div class="t4">${e(md.nama.toUpperCase())}<br>DINAS PENDIDIKAN, KEPEMUDAAN DAN OLAHRAGA<br>KECAMATAN ${e((I.kecamatan || 'Kota').toUpperCase())}, KABUPATEN ${e((I.tempat || 'Kudus').toUpperCase())}<br>${th}</div></div>`; }
       case 'title': return `<div class="pv-title" style="font-size:${b.size / 2 + 2}px;${b.plain ? 'font-weight:400;color:#555;margin-bottom:14px' : ''}">${e(b.text)}</div>`;
-      case 'hc': case 'h1': { const id = 'pv' + hid++; toc.push([id, b.text]); return `<h2 class="pv-h1" id="${id}">${e(b.text)}</h2>`; }
+      case 'hc': case 'h1': { const id = 'pv' + hid++; toc.push([id, b.text]); return `<h2 class="pv-h1" id="${id}">${e(b.text).replace(/^(BAB [IVX]+) /, '$1<br>')}</h2>`; }
       case 'h2': return `<h3 class="pv-h2">${e(b.text)}</h3>`;
       case 'gap': return '<div style="height:8px"></div>';
       case 'p': return `<p class="${b.just ? 'j' : ''}" style="${b.it ? 'font-style:italic;' : ''}${b.bold ? 'font-weight:700;' : ''}${b.indent ? 'text-indent:1cm;' : ''}">${Array.isArray(b.text) ? b.text.map(r => r.bold ? `<b>${e(r.text)}</b>` : e(r.text)).join('') : e(b.text)}</p>`;
