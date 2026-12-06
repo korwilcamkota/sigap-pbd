@@ -7,7 +7,7 @@ Alamat: https://korwilcamkota.github.io/sigap-pbd/
 - Berjalan sepenuhnya di peramban. File Rapor tidak dikirim ke server mana pun.
 - Rambu BOSP sesuai Permendikdasmen 8/2026: buku minimal 10%, sarpras maksimal 20%, honor maksimal 20% (negeri) / 40% (swasta).
 - Kode kegiatan sesuai Kode Referensi ARKAS 4; harga dan kode rekening sesuai SSH Kudus 2026.
-- Konsumsi dan LKS tidak dianggarkan (kebijakan Korwilcam Kota).
+- LKS tidak dianggarkan. Konsumsi hanya minuman/kudapan kemasan dari SSH dengan syarat ketat: pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua (kebijakan Korwilcam Kota).
 - Unduhan: Laporan PBD (Word), RKJP dan ARKAS (Word dan Excel), File Kerja (.json).
 
 Isi folder:
@@ -24,4 +24,4 @@ Isi folder:
 
 Angka batas aturan BOSP ada di bagian `ATURAN` pada `app.js` dan bisa diubah jika juknis berganti.
 
-Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 1.1, Desember 2026.
+Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 1.2, Desember 2026.

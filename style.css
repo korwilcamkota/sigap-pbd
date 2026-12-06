@@ -132,3 +132,30 @@ input.lewat{background:var(--bad-bg);border-color:#e59a92}
 .rt td{position:relative}
 .rtw{overflow:visible}
 @media (max-width:900px){.rtw{overflow-x:auto}.sug{position:static;width:100%;max-height:260px}}
+
+.syarat{display:flex;gap:6px;align-items:flex-start;font-size:12px;color:var(--warn);margin-top:3px}
+.syarat input{margin-top:2px}
+
+/* Layar kecil: baris rincian ARKAS menjadi kartu */
+@media (max-width:700px){
+  .rtw{overflow:visible;border:0;background:transparent}
+  .rt thead{display:none}
+  .rt,.rt tbody{display:block;width:100%}
+  .rt tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;border:1px solid var(--line);border-radius:9px;padding:10px;margin:0 0 10px;background:#fff}
+  .rt td{display:block;border:0;padding:0;width:auto!important;min-width:0!important}
+  .rt td::before{content:attr(data-label);display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
+  .rt td.w-u,.rt td.aksi{grid-column:1/-1}
+  .rt td.tot{text-align:left;font-weight:700;align-self:end}
+  .rt td.aksi::before{display:none}
+  .rt td.aksi{display:flex;gap:8px;justify-content:flex-end}
+  .rt input,.rt select{font-size:16px;padding:7px 8px}
+  .sug{position:static;width:100%;max-height:260px;margin-top:4px}
+  .kodehead select{flex:1 1 100%}
+  .kodehead .btn{flex:1 1 auto}
+  .card{padding:12px}
+  .navbtns{position:sticky;bottom:0;background:var(--bg);padding:8px 0;margin-top:10px}
+}
+@media (max-width:700px){
+  .top{position:static}
+  .toast{bottom:84px}
+}

@@ -9,8 +9,12 @@ const ASPEK = {1:'1. Pembelajaran tahun ajaran depan',2:'2. Pengembangan kompete
 const STEPS = ['Identitas','Rapor & Dasbor','Identifikasi & Refleksi','RKJP','Rancangan ARKAS','Laporan & Unduh'];
 const SMK = /^(A\.4|A\.5|A\.7|A\.8|D\.17)(\.|$)/;
 // Batas aturan BOSP (Permendikdasmen 8/2026 Pasal 42). Ubah di sini jika juknis berganti.
-const ATURAN = { bukuMin: 0.10, sarprasMax: 0.20, honorNegeri: 0.20, honorSwasta: 0.40, uraianMax: 500, kodeLarang: { '03.02.02': 'LKS tidak dibiayai dengan dana BOS (kebijakan Korwilcam Kota).', '06.05.06': 'Konsumsi untuk sementara tidak dianggarkan (kebijakan Korwilcam Kota).' },
-  kataKonsumsi: /konsumsi|makan|snack|kudapan|nasi kotak|jamuan|prasmanan/i };
+const ATURAN = { bukuMin: 0.10, sarprasMax: 0.20, honorNegeri: 0.20, honorSwasta: 0.40, uraianMax: 500, kodeLarang: { '03.02.02': 'LKS tidak dibiayai dengan dana BOS (kebijakan Korwilcam Kota).' },
+  kataKonsumsi: /konsumsi|makan|minum|snack|kudapan|nasi|jamuan|prasmanan|air mineral|teh kotak|roti|biskuit|kue/i,
+  makanBerat: /nasi|makan siang|makan besar|prasmanan|snack box|kue basah|katering|catering/i,
+  rekKonsumsi: '5.1.02.01.01.0043',
+  syaratKonsumsi: 'Untuk pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua' };
+const isKonsumsi = a => a.kode === '06.05.06' || a.rek === ATURAN.rekKonsumsi || (!a.rek && ATURAN.kataKonsumsi.test(a.uraian || ''));
 // SSH Kudus 2026 (Manajemen Aplikasi RKAS)
 const SSH = (window.SIGAP_SSH && window.SIGAP_SSH.items) || [];
 const SSHN = SSH.map(x => x[0].toLowerCase());
@@ -159,7 +163,7 @@ function alasanPilih(p) {
   return a.join(', ');
 }
 function hitung() {
-  const pagu = num(S.identitas.pagu); const out = { pagu, total: 0, B: 0, P: 0, H: 0, sem1: 0, sem2: 0, perAspek: { 1: 0, 2: 0, 3: 0 }, perBulan: Array(12).fill(0), est: 0, panjang: 0, larang: [], kosong: 0, lewat: 0, nonSSH: 0, konsumsi: 0 };
+  const pagu = num(S.identitas.pagu); const out = { pagu, total: 0, B: 0, P: 0, H: 0, sem1: 0, sem2: 0, perAspek: { 1: 0, 2: 0, 3: 0 }, perBulan: Array(12).fill(0), est: 0, panjang: 0, larang: [], kosong: 0, lewat: 0, nonSSH: 0, konsumsi: 0, konsumsiRp: 0, konsumsiBelum: 0, makanBerat: 0 };
   const kegMap = new Map(S.kegiatan.map(k => [k.id, k]));
   S.arkas.forEach(a => {
     const t = num(a.jumlah) * num(a.harga); out.total += t; const rb = rambuKode(a.kode); if (rb) out[rb] += t;
@@ -169,7 +173,7 @@ function hitung() {
     if (ATURAN.kodeLarang[a.kode]) out.larang.push(a.kode);
     if (a.max && num(a.harga) > a.max) out.lewat++;
     if (!a.rek && !/^07\.12\.|^06\.07\./.test(a.kode)) out.nonSSH++;
-    if (ATURAN.kataKonsumsi.test(a.uraian || '')) out.konsumsi++;
+    if (isKonsumsi(a)) { out.konsumsi++; out.konsumsiRp += t; if (!a.syaratOK) out.konsumsiBelum++; if (ATURAN.makanBerat.test(a.uraian || '')) out.makanBerat++; }
     if (!a.kode || !num(a.jumlah) || !num(a.harga) || !a.bulan) out.kosong++;
   });
   out.honorMax = S.identitas.status === 'swasta' ? ATURAN.honorSwasta : ATURAN.honorNegeri;
@@ -345,7 +349,7 @@ function kodeOptions(sel, saran) {
 function rARKAS() {
   const keg = S.kegiatan.filter(k => k.biaya);
   let h = `<h1>Langkah 5 · Rancangan ARKAS</h1>
-  <p class="lead">Untuk setiap kegiatan berbiaya, pilih kode ARKAS lalu isi rincian belanja. Ketik nama barang/jasa di kolom uraian untuk memilih item dari <b>SSH Kabupaten Kudus 2026</b>; satuan, harga maksimal, dan kode rekening terisi otomatis. Untuk honor narasumber, pilih tingkat sesuai asal narasumber. Konsumsi untuk sementara tidak dianggarkan.</p>
+  <p class="lead">Untuk setiap kegiatan berbiaya, pilih kode ARKAS lalu isi rincian belanja. Ketik nama barang/jasa di kolom uraian untuk memilih item dari <b>SSH Kabupaten Kudus 2026</b>; satuan, harga maksimal, dan kode rekening terisi otomatis. Untuk honor narasumber, pilih tingkat sesuai asal narasumber. Konsumsi hanya minuman/kudapan kemasan dari SSH dan wajib memenuhi syarat (pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua).</p>
   <div class="layout5"><div>`;
   if (!keg.length) h += `<div class="notice warn">Belum ada kegiatan yang membutuhkan biaya. Atur di Langkah 4.</div>`;
   keg.forEach(k => {
@@ -370,13 +374,13 @@ function rARKAS() {
 }
 function barisHtml(a) {
   const ai = S.arkas.indexOf(a); const t = num(a.jumlah) * num(a.harga); const pj = (a.uraian || '').length;
-  return `<tr data-row="${ai}"><td class="w-u"><div class="ac"><input type="text" data-p="arkas.${ai}.uraian" data-ssh="${ai}" value="${esc(a.uraian)}" aria-label="Uraian" autocomplete="off" placeholder="Ketik nama barang/jasa untuk mencari di SSH"></div>${pj > ATURAN.uraianMax ? `<div class="msg bad">${pj} karakter, maks. ${ATURAN.uraianMax}</div>` : ''}<div class="small" data-info="${ai}">${infoSSH(a)}</div></td>
-  <td class="w-b"><select data-p="arkas.${ai}.bulan" aria-label="Bulan"><option value="">—</option>${BULAN.map(b => `<option ${a.bulan === b ? 'selected' : ''}>${b}</option>`).join('')}</select></td>
-  <td class="w-j"><input type="text" inputmode="decimal" data-p="arkas.${ai}.jumlah" value="${esc(a.jumlah)}" aria-label="Jumlah"></td>
-  <td class="w-s"><input type="text" data-p="arkas.${ai}.satuan" value="${esc(a.satuan)}" aria-label="Satuan"></td>
-  <td class="w-h"><input type="text" inputmode="numeric" class="${a.est ? 'est' : ''} ${a.max && num(a.harga) > a.max ? 'lewat' : ''}" data-p="arkas.${ai}.harga" value="${esc(a.harga)}" aria-label="Harga satuan">${a.est ? '<div class="flag">perkiraan, sesuaikan SSH</div>' : ''}</td>
-  <td class="num" data-total="${ai}">${rp(t)}</td>
-  <td style="white-space:nowrap"><button class="btn sm" data-salinbulan="${ai}" type="button" title="Salin ke bulan lain">+ Bulan</button> <button class="btn sm danger" data-hapusbaris="${ai}" type="button" aria-label="Hapus baris">✕</button></td></tr>`;
+  return `<tr data-row="${ai}"><td class="w-u" data-label="Uraian (barang/jasa)"><div class="ac"><input type="text" data-p="arkas.${ai}.uraian" data-ssh="${ai}" value="${esc(a.uraian)}" aria-label="Uraian" autocomplete="off" placeholder="Ketik nama barang/jasa untuk mencari di SSH"></div>${pj > ATURAN.uraianMax ? `<div class="msg bad">${pj} karakter, maks. ${ATURAN.uraianMax}</div>` : ''}<div class="small" data-info="${ai}">${infoSSH(a)}</div></td>
+  <td class="w-b" data-label="Bulan"><select data-p="arkas.${ai}.bulan" aria-label="Bulan"><option value="">—</option>${BULAN.map(b => `<option ${a.bulan === b ? 'selected' : ''}>${b}</option>`).join('')}</select></td>
+  <td class="w-j" data-label="Jumlah"><input type="text" inputmode="decimal" data-p="arkas.${ai}.jumlah" value="${esc(a.jumlah)}" aria-label="Jumlah"></td>
+  <td class="w-s" data-label="Satuan"><input type="text" data-p="arkas.${ai}.satuan" value="${esc(a.satuan)}" aria-label="Satuan"></td>
+  <td class="w-h" data-label="Harga satuan"><input type="text" inputmode="numeric" class="${a.est ? 'est' : ''} ${a.max && num(a.harga) > a.max ? 'lewat' : ''}" data-p="arkas.${ai}.harga" value="${esc(a.harga)}" aria-label="Harga satuan">${a.est ? '<div class="flag">perkiraan, sesuaikan SSH</div>' : ''}</td>
+  <td class="num tot" data-label="Total" data-total="${ai}">${rp(t)}</td>
+  <td class="aksi" style="white-space:nowrap"><button class="btn sm" data-salinbulan="${ai}" type="button" title="Salin ke bulan lain">+ Bulan</button> <button class="btn sm danger" data-hapusbaris="${ai}" type="button" aria-label="Hapus baris">✕</button></td></tr>`;
 }
 function infoSSH(a) {
   const jenis = a.jenis === 'M' ? 'Belanja modal' : 'Barang/jasa';
@@ -385,7 +389,11 @@ function infoSSH(a) {
   if (a.rek) h += ` · <b>SSH</b> ${esc(a.rek)} · batas ${rp(a.max)}`;
   else if (!/^07\.12\.|^06\.07\./.test(a.kode)) h += ' · <span class="msg warn">belum dicocokkan dengan SSH</span>';
   if (a.max && num(a.harga) > a.max) h += `<div class="msg bad">Melebihi batas SSH ${rp(a.max)}. ARKAS akan menolak.</div>`;
-  if (ATURAN.kataKonsumsi.test(a.uraian || '')) h += '<div class="msg bad">Konsumsi untuk sementara tidak dianggarkan (kebijakan Korwilcam Kota).</div>';
+  if (isKonsumsi(a)) {
+    if (ATURAN.makanBerat.test(a.uraian || '')) h += '<div class="msg bad">Makan berat/nasi kotak/snack box tidak tersedia di SSH Kudus. Gunakan minuman atau kudapan kemasan dari SSH.</div>';
+    const ai = S.arkas.indexOf(a);
+    h += `<label class="syarat"><input type="checkbox" data-syarat="${ai}" ${a.syaratOK ? 'checked' : ''}> Konsumsi: ${ATURAN.syaratKonsumsi}</label>`;
+  }
   return h;
 }
 function rambuHtml() {
@@ -410,7 +418,7 @@ function rambuHtml() {
   if (c.est) h += `<div class="item msg warn">${c.est} baris masih memakai harga perkiraan.</div>`;
   if (c.lewat) h += `<div class="item msg bad">${c.lewat} baris melebihi batas harga SSH.</div>`;
   if (c.nonSSH) h += `<div class="item msg warn">${c.nonSSH} baris belum dicocokkan dengan item SSH.</div>`;
-  if (c.konsumsi) h += `<div class="item msg bad">${c.konsumsi} baris berisi konsumsi (sementara tidak dianggarkan).</div>`;
+  if (c.konsumsi) h += `<div class="item"><div class="t"><span>Konsumsi (syarat ketat)</span><span>${fmtPct(pct(c.konsumsiRp, c.pagu))}</span></div><div class="msg ${c.konsumsiBelum || c.makanBerat ? 'warn' : 'ok'}">${rp(c.konsumsiRp)} · ${c.konsumsi} baris${c.konsumsiBelum ? `, ${c.konsumsiBelum} belum dicentang syaratnya` : ', semua syarat dicentang'}${c.makanBerat ? `; ${c.makanBerat} baris makan berat (tidak ada di SSH)` : ''}. Tanpa batas persentase.</div></div>`;
   if (c.kosong) h += `<div class="item msg warn">${c.kosong} baris belum lengkap (kode, bulan, jumlah, atau harga).</div>`;
   return h;
 }
@@ -432,7 +440,7 @@ function cekAkhir() {
   add(!c.est, c.est ? `${c.est} harga masih perkiraan, sesuaikan SSH` : 'Tidak ada harga perkiraan', 'w');
   add(!c.lewat, c.lewat ? `${c.lewat} baris melebihi batas harga SSH Kudus` : 'Semua harga dalam batas SSH');
   add(!c.nonSSH, c.nonSSH ? `${c.nonSSH} baris belum dicocokkan dengan item SSH` : 'Semua uraian cocok dengan item SSH', 'w');
-  add(!c.konsumsi, c.konsumsi ? `${c.konsumsi} baris berisi konsumsi` : 'Tidak ada belanja konsumsi');
+  if (c.konsumsi) { add(!c.konsumsiBelum, c.konsumsiBelum ? `${c.konsumsiBelum} baris konsumsi belum dicentang syaratnya` : `Konsumsi ${rp(c.konsumsiRp)}: semua baris memenuhi syarat`, 'w'); add(!c.makanBerat, c.makanBerat ? `${c.makanBerat} baris konsumsi makan berat (tidak ada di SSH Kudus)` : 'Konsumsi hanya minuman/kudapan kemasan'); }
   add(!c.panjang, 'Uraian tidak melebihi 500 karakter');
   return L;
 }
@@ -495,6 +503,7 @@ document.addEventListener('change', async e => {
     save(); return;
   }
   if (t.dataset.honor) { S.honorCek[t.dataset.honor] = t.checked; save(); return; }
+  if (t.dataset.syarat != null && t.hasAttribute('data-syarat')) { const a = S.arkas[+t.dataset.syarat]; if (a) { a.syaratOK = t.checked; save(); refreshRambu(); } return; }
   if (t.dataset.gantikode) {
     const kid = t.dataset.gantikode, lama = t.dataset.lama, baru = t.value;
     if (lama) S.arkas.forEach(a => { if (a.kegiatanId === kid && a.kode === lama) { a.kode = baru; const b = (D.rincian[baru] || [])[0]; if (b) a.jenis = b.j; } });
@@ -597,6 +606,6 @@ document.addEventListener('dragover', e => { const d = e.target.closest && e.tar
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) muatRapor(f); } });
 
-window.SIGAP = { cariSSH, SSH, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir };
+window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir };
 render();
 })();

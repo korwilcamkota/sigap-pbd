@@ -103,7 +103,7 @@ async function laporan(S, lampiranSaja) {
     const ks = S.kegiatan.filter(k => k.biaya && (k.aspek || 1) === asp); const rows = S.arkas.filter(a => ks.some(k => k.id === a.kegiatanId));
     if (!rows.length) return;
     aRows.push({ group: g.ASPEK[asp] }); let sub = 0;
-    ks.forEach(k => S.arkas.filter(a => a.kegiatanId === k.id).forEach((a, j) => { const t = g.num(a.jumlah) * g.num(a.harga); sub += t; aRows.push({ cells: [++no, j ? '' : g.istilah(k.nama).slice(0, 200), a.kode, (D.codes[a.kode] || {}).u || '', a.uraian, a.bulan, a.jumlah, a.satuan, rpn(g.num(a.harga)) + (a.est ? '*' : '') + (a.max && g.num(a.harga) > a.max ? ' (>SSH)' : ''), rpn(t), (a.jenis === 'M' ? 'Modal' : 'Barang/Jasa') + (a.rek ? '\n' + a.rek : '') + (g.rambuKode(a.kode) ? '\n(' + RAMBU_T[g.rambuKode(a.kode)] + ')' : '')], est: a.est || (a.max && g.num(a.harga) > a.max) }); }));
+    ks.forEach(k => S.arkas.filter(a => a.kegiatanId === k.id).forEach((a, j) => { const t = g.num(a.jumlah) * g.num(a.harga); sub += t; aRows.push({ cells: [++no, j ? '' : g.istilah(k.nama).slice(0, 200), a.kode, (D.codes[a.kode] || {}).u || '', a.uraian, a.bulan, a.jumlah, a.satuan, rpn(g.num(a.harga)) + (a.est ? '*' : '') + (a.max && g.num(a.harga) > a.max ? ' (>SSH)' : ''), rpn(t), (a.jenis === 'M' ? 'Modal' : 'Barang/Jasa') + (a.rek ? '\n' + a.rek : '') + (g.rambuKode(a.kode) ? '\n(' + RAMBU_T[g.rambuKode(a.kode)] + ')' : '') + (g.isKonsumsi(a) ? '\n(Konsumsi' + (a.syaratOK ? ', syarat ✓' : ', syarat belum dicentang') + ')' : '')], est: a.est || (a.max && g.num(a.harga) > a.max) }); }));
     aRows.push({ cells: ['', 'Subtotal ' + g.ASPEK[asp], '', '', '', '', '', '', '', rpn(sub), ''], bold: true, fill: SOFT });
   });
   aRows.push({ cells: ['', 'TOTAL KEGIATAN BENAHI', '', '', '', '', '', '', '', rpn(c.total), ''], bold: true, fill: HEAD });
@@ -118,6 +118,7 @@ async function laporan(S, lampiranSaja) {
     ['Penyediaan buku', 'Minimal 10%', 'Rp' + rpn(c.B), pp(c.B), !pg ? '–' : c.B >= .1 * pg ? 'Sudah memenuhi' : 'Kurang Rp' + rpn(.1 * pg - c.B) + ', dipenuhi dari belanja buku rutin'],
     ['Pemeliharaan sarpras', 'Maksimal 20%', 'Rp' + rpn(c.P), pp(c.P), !pg ? '–' : st(c.P <= .2 * pg, 'Melebihi batas') + '; sisa ruang Rp' + rpn(Math.max(0, .2 * pg - c.P))],
     ['Pembayaran honor', `Maksimal ${c.honorMax * 100}%`, 'Rp' + rpn(c.H), pp(c.H), !pg ? '–' : st(c.H <= c.honorMax * pg, 'Melebihi batas') + '; sisa ruang Rp' + rpn(Math.max(0, c.honorMax * pg - c.H))],
+    ...(c.konsumsi ? [['Konsumsi (syarat ketat)', 'Tanpa batas %', 'Rp' + rpn(c.konsumsiRp), pp(c.konsumsiRp), (c.konsumsiBelum ? c.konsumsiBelum + ' baris belum memenuhi syarat' : 'Semua baris memenuhi syarat') + '; hanya pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua']] : []),
     ['Total kegiatan benahi', 'Pagu Rp' + (pg ? rpn(pg) : '–'), 'Rp' + rpn(c.total), pp(c.total), pg ? 'Sisa Rp' + rpn(pg - c.total) + ' untuk belanja operasional rutin' : '–']
   ], [2200, 1500, 2100, 1300, W_P - 7100], { size: 18 }));
   Z.push(gap());
@@ -185,7 +186,7 @@ async function excel(S) {
   no = 0; const first = w2.rowCount + 1;
   S.kegiatan.filter(k => k.biaya).forEach(k => S.arkas.filter(a => a.kegiatanId === k.id).forEach(a => {
     const lewat = a.max && g.num(a.harga) > a.max;
-    const r = w2.addRow([++no, g.istilah(k.nama), a.kode, (D.codes[a.kode] || {}).u || '', a.rek || '', a.jenis === 'M' ? 'Modal' : 'Barang/Jasa', a.uraian, a.bulan, g.num(a.jumlah), a.satuan, g.num(a.harga), null, a.max || null, RAMBU_T[g.rambuKode(a.kode)] || '', g.ASPEK[k.aspek], lewat ? 'Melebihi batas SSH' : a.est ? 'Harga perkiraan' : (!a.rek && !/^07\.12\.|^06\.07\./.test(a.kode) ? 'Belum dicocokkan dengan SSH' : '')]);
+    const r = w2.addRow([++no, g.istilah(k.nama), a.kode, (D.codes[a.kode] || {}).u || '', a.rek || '', a.jenis === 'M' ? 'Modal' : 'Barang/Jasa', a.uraian, a.bulan, g.num(a.jumlah), a.satuan, g.num(a.harga), null, a.max || null, RAMBU_T[g.rambuKode(a.kode)] || '', g.ASPEK[k.aspek], lewat ? 'Melebihi batas SSH' : g.isKonsumsi(a) ? ('Konsumsi: ' + (a.syaratOK ? 'syarat terpenuhi' : 'SYARAT BELUM DICENTANG')) : a.est ? 'Harga perkiraan' : (!a.rek && !/^07\.12\.|^06\.07\./.test(a.kode) ? 'Belum dicocokkan dengan SSH' : '')]);
     r.getCell(12).value = { formula: `I${r.number}*K${r.number}`, result: g.num(a.jumlah) * g.num(a.harga) };
     body(r); r.getCell(11).numFmt = '#,##0'; r.getCell(12).numFmt = '#,##0'; r.getCell(13).numFmt = '#,##0'; if (a.est || lewat) r.getCell(11).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lewat ? 'FFFDE8E6' : 'FFFFF4CE' } };
   }));
@@ -201,6 +202,7 @@ async function excel(S) {
   rr('Penyediaan buku', 'Min. 10%', c.B, pg ? (c.B >= .1 * pg ? 'Sudah memenuhi' : 'Kurang ' + Math.round(.1 * pg - c.B).toLocaleString('id-ID') + ', penuhi dari belanja buku rutin') : '');
   rr('Pemeliharaan sarpras', 'Maks. 20%', c.P, pg ? (c.P <= .2 * pg ? 'Sesuai' : 'Melebihi batas') : '');
   rr('Pembayaran honor', `Maks. ${c.honorMax * 100}%`, c.H, pg ? (c.H <= c.honorMax * pg ? 'Sesuai' : 'Melebihi batas') : '');
+  if (c.konsumsi) rr('Konsumsi (syarat ketat)', 'Tanpa batas %', c.konsumsiRp, c.konsumsiBelum ? c.konsumsiBelum + ' baris belum memenuhi syarat' : 'Semua baris memenuhi syarat');
   rr('Total kegiatan benahi', 'Pagu', c.total, pg ? 'Sisa ' + Math.round(pg - c.total).toLocaleString('id-ID') + ' untuk belanja rutin' : '');
   page(w3);
 
