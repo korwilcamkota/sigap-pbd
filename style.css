@@ -204,3 +204,15 @@ input.lain{width:100%;margin-top:6px;font-size:.88rem}
 .pv-bar select{color:#1b2533;background:#fff;width:auto;padding:5px 8px;border-radius:6px}
 .pv-bar .btn{background:#fff;color:#16325c;border-color:#fff}
 .pv-bar .btn.primary{background:#ffd166;color:#16325c;border-color:#ffd166}
+.pv-page{font-family:"Times New Roman",Times,serif;font-size:15px;line-height:1.6;min-height:600px}
+.pv-page .pv-h1{text-align:center;color:#000;font-size:18px;margin:0 0 18px}
+.pv-page .pv-h2{color:#000;font-size:15px}
+.pv-cover{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:900px;padding-top:30px}
+.pv-cover .t1{font-weight:700;font-size:21px;line-height:1.5}
+.pv-cover .t2{font-style:italic;margin-bottom:40px}
+.pv-cover img{max-height:200px;max-width:240px;margin:20px 0 50px}
+.pv-cover .nologo{height:180px}
+.pv-cover .t3{font-weight:700;font-size:18px}
+.pv-cover .t4{font-weight:700;font-size:17px;margin-top:auto;line-height:1.5}
+.pv-toc .l1{font-weight:700;margin-top:6px}.pv-toc .l2{padding-left:24px}
+.pv-t th{text-align:center}

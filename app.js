@@ -28,7 +28,7 @@ function cariSSH(q, n = 15) {
 /* ---------------- state ---------------- */
 const blank = () => ({
   app: 'SIGAP-PBD', v: 1, step: 0, disimpan: null,
-  identitas: { nama: '', npsn: '', status: 'negeri', murid: '', rombel: '', pagu: '', tahun: '2027', kepsek: '', nipKepsek: '', pengawas: '', nipPengawas: '', tempat: 'Kudus', tanggal: '', ttdKepsek: '', ttdPengawas: '' },
+  identitas: { nama: '', npsn: '', status: 'negeri', murid: '', rombel: '', pagu: '', tahun: '2027', kepsek: '', nipKepsek: '', pengawas: '', nipPengawas: '', tempat: 'Kudus', kecamatan: 'Kota', tanggal: '', ttdKepsek: '', ttdPengawas: '', logo: '' },
   rapor: null, pilihan: [], kegiatan: [], arkas: [], honorCek: { asn: false, dapodik: false, nuptk: false, tpg: false }, catatanAI: '', lanjut: null
 });
 let S = load() || blank();
@@ -208,8 +208,10 @@ function rIdentitas() {
     ${field('Tahun anggaran ARKAS', 'identitas.tahun', I.tahun, { mode: 'numeric' })}
     ${field('Jumlah murid', 'identitas.murid', I.murid, { mode: 'numeric' })}
     ${field('Jumlah rombel', 'identitas.rombel', I.rombel, { mode: 'numeric' })}
+    ${field('Kecamatan', 'identitas.kecamatan', I.kecamatan == null ? 'Kota' : I.kecamatan, { hint: 'Ditulis di halaman sampul laporan.' })}
     ${field('Pagu BOSP Reguler setahun (Rp)', 'identitas.pagu', I.pagu, { mode: 'numeric', ph: 'contoh: 150000000', hint: 'Lihat pagu di ARKAS. Jika belum ada, isi perkiraan.' })}
-  </div></div>
+  </div>
+  <div class="field" style="margin-top:12px"><label>Logo sekolah untuk halaman sampul (opsional)</label><input type="file" accept="image/png,image/jpeg" data-ttd="logo">${I.logo ? `<img class="sigimg" src="${I.logo}" alt="Logo sekolah"><button class="btn sm danger" data-hapusttd="logo" type="button">Hapus</button>` : ''}<div class="hint">PNG/JPG maks. 1,5 MB. Jika tidak diunggah, sampul tetap tersusun tanpa logo.</div></div></div>
   <div class="card"><h3>Pengesahan</h3><div class="grid">
     ${field('Nama kepala sekolah', 'identitas.kepsek', I.kepsek)}
     ${field('NIP kepala sekolah', 'identitas.nipKepsek', I.nipKepsek)}
@@ -450,11 +452,11 @@ function cekAkhir() {
 function rLaporan() {
   const L = cekAkhir();
   view().innerHTML = `<h1>Langkah 7 · Laporan dan Unduhan</h1>
-  <p class="lead">Periksa daftar berikut, lalu unduh dokumen. Kirim <b>Laporan Word</b> dan <b>File Kerja</b> kepada pengawas.</p>
+  <p class="lead">Periksa daftar berikut, lalu unduh dokumen. Kirim <b>Laporan Word</b> dan <b>File Kerja</b> kepada pengawas. Saat membuka Laporan di Word, jika muncul pertanyaan <i>“update the fields?”</i>, klik <b>Yes/Ya</b> agar nomor halaman di daftar isi terisi.</p>
   <div class="card"><h3>Pemeriksaan</h3><ul class="chk">${L.map(x => `<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul></div>
-  <div class="card"><h3>Pratinjau</h3><p class="small">Baca isi laporan di layar sebelum diunduh. Jika ada yang kurang, kembali ke langkah terkait lalu buka pratinjau lagi.</p><div class="dl"><button class="btn" id="pvLaporan" type="button">Pratinjau Laporan PBD<small>10 BAB lengkap dengan pengesahan</small></button><button class="btn" id="pvLampiran" type="button">Pratinjau RKJP dan ARKAS<small>Lampiran tabel</small></button></div></div>
+  <div class="card"><h3>Pratinjau</h3><p class="small">Baca isi laporan di layar sebelum diunduh. Jika ada yang kurang, kembali ke langkah terkait lalu buka pratinjau lagi.</p><div class="dl"><button class="btn" id="pvLaporan" type="button">Pratinjau Laporan PBD<small>Sampul, pengesahan, kata pengantar, daftar isi, BAB I–X</small></button><button class="btn" id="pvLampiran" type="button">Pratinjau RKJP dan ARKAS<small>Lampiran tabel</small></button></div></div>
   <div class="card"><h3>Unduh</h3><div class="dl">
-    <button class="btn primary" id="dlLaporan" type="button">Laporan PBD (Word, A4)<small style="color:#dfe7f3">Profil, analisis Rapor dan 8 SNP, SWOT, RKJP, ARKAS, program kepala sekolah, SPMI, pengesahan</small></button>
+    <button class="btn primary" id="dlLaporan" type="button">Laporan PBD (Word, A4)<small style="color:#dfe7f3">Format resmi: sampul, pengesahan, kata pengantar, daftar isi, BAB I–X</small></button>
     <button class="btn" id="dlLampiran" type="button">RKJP dan ARKAS (Word)<small>Lampiran tabel untuk rapat dan bendahara</small></button>
     <button class="btn" id="dlExcel" type="button">RKJP dan ARKAS (Excel)<small>Urutan kolom sama dengan isian ARKAS</small></button>
     <button class="btn" id="dlKerja" type="button">File Kerja (.json)<small>Untuk melanjutkan atau dikirim ke pengawas</small></button>
@@ -585,7 +587,7 @@ function simpanKerja() {
   toast('File Kerja tersimpan. Kirim file ini ke pengawas atau buka lagi nanti.');
 }
 async function bukaKerja(f) {
-  try { const o = JSON.parse(await f.text()); if (o.app !== 'SIGAP-PBD') throw new Error('Bukan File Kerja SIGAP PBD.'); S = Object.assign(blank(), o); render(); toast('File Kerja dibuka: ' + (S.identitas.nama || '')); }
+  try { const o = JSON.parse(await f.text()); if (o.app !== 'SIGAP-PBD') throw new Error('Bukan File Kerja SIGAP PBD.'); S = Object.assign(blank(), o); S.identitas = Object.assign(blank().identitas, o.identitas || {}); render(); toast('File Kerja dibuka: ' + (S.identitas.nama || '')); }
   catch (e) { toast(e.message || 'File Kerja tidak dapat dibuka.'); }
   $('#fileKerja').value = '';
 }

@@ -3,9 +3,17 @@
 (function () {
 'use strict';
 const G = () => window.SIGAP; const D = window.SIGAP_DATA; const LJ = () => window.SIGAP_LANJUT;
-const F = 'Arial';
-const A4 = { w: 11906, h: 16838 }; const M = 1134; // A4 21 x 29,7 cm, margin 2 cm
-const W_P = A4.w - 2 * M, W_L = A4.h - 2 * M;
+const F = 'Times New Roman';
+const A4 = { w: 11906, h: 16838 };
+// margin dokumen resmi: kiri 4 cm, atas/kanan/bawah 3 cm (lanskap: atas 4 cm)
+const MP = { top: 1701, bottom: 1701, left: 2268, right: 1701 }, ML = { top: 2268, bottom: 1701, left: 1701, right: 1701 };
+const AW = { P: A4.w - MP.left - MP.right, L: A4.h - ML.left - ML.right }; // lebar isi sebenarnya
+const W_P = 9638, W_L = 14570; // lebar rancangan tabel (diskalakan ke AW saat dirender)
+const ROM = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const LET = 'ABCDEFGHIJKLMNOP';
+const KECIL = new Set(['dan', 'atau', 'di', 'ke', 'dari', 'pada', 'yang', 'untuk', 'dengan', 'dalam', 'terhadap', 'oleh']);
+const judul = t => t.split(' ').map((w, i) => (i && KECIL.has(w.toLowerCase())) ? w.toLowerCase() : (/^[a-z]/.test(w) ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ');
+const romBab = t => String(t).replace(/BAB (\d+)/g, (m, n) => 'BAB ' + ROM[+n]);
 const NAVY = '16325C', HEAD = 'DCE4F0', SOFT = 'F2F5FA', EST = 'FFF4CE';
 const tgl = s => { try { const d = s ? new Date(s + 'T00:00:00') : new Date(); return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return s || ''; } };
 const safeName = s => String(s || 'Sekolah').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, ' ');
@@ -24,21 +32,42 @@ function model(S, lampiranSaja) {
   if (!R) throw new Error('Unggah Rapor terlebih dahulu.');
   const lj = LJ(); if (lj) lj.ensure();
   const c = g.hitung(); const nama = I.nama || R.nama; const ind = k => g.indByKode(k) || {};
-  const secs = []; let cur;
-  const sec = o => { cur = { o, b: [] }; secs.push(cur); };
+  const secs = []; let cur; let h2i = 0;
+  const sec = (o, x = {}) => { cur = Object.assign({ o, b: [] }, x); secs.push(cur); };
   const add = x => cur.b.push(x);
-  const h1 = t => add({ t: 'h1', text: t }), h2 = t => add({ t: 'h2', text: t });
-  const p = (text, o = {}) => add(Object.assign({ t: 'p', text }, o));
+  const h1 = t => { h2i = 0; add({ t: 'h1', text: romBab(t), pb: !lampiranSaja && cur.b.length > 0 }); };
+  const h2 = t => { t = t.replace(/^\d+(\.\d+)*\s+/, ''); add({ t: 'h2', text: lampiranSaja ? t : `${LET[h2i++]}. ${judul(t)}` }); };
+  const p = (text, o = {}) => add(Object.assign({ t: 'p', text: typeof text === 'string' ? romBab(text) : text }, o));
   const list = (items, num) => items.length && add({ t: 'list', items, num });
   const tbl = (head, rows, w, o = {}) => add(Object.assign({ t: 'tbl', head, rows, w }, o));
   const pg = c.pagu;
 
-  sec('P');
-  add({ t: 'title', text: lampiranSaja ? 'LAMPIRAN' : 'LAPORAN', size: 24 });
-  add({ t: 'title', text: lampiranSaja ? 'RENCANA KERJA JANGKA PENDEK (RKJP) DAN RANCANGAN ARKAS' : 'PERENCANAAN BERBASIS DATA (PBD) DAN RANCANGAN ARKAS', size: 26, color: NAVY });
-  add({ t: 'title', text: `${nama.toUpperCase()} · TAHUN ANGGARAN ${I.tahun}`, size: 24 });
-  add({ t: 'title', text: `Berdasarkan Rapor Pendidikan Tahun ${R.tahun}`, size: 22, plain: true, after: 240 });
-  tbl(['Identitas', 'Keterangan'], [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Status', I.status === 'swasta' ? 'Swasta' : 'Negeri'], ['Jumlah murid / rombel', `${I.murid || '–'} murid / ${I.rombel || '–'} rombel`], ['Pagu BOSP Reguler', pg ? 'Rp' + rpn(pg) : '–'], ['Kepala sekolah', `${I.kepsek || '–'}${I.nipKepsek ? ' (NIP ' + I.nipKepsek + ')' : ''}`], ['Pengawas sekolah', `${I.pengawas || '–'}${I.nipPengawas ? ' (NIP ' + I.nipPengawas + ')' : ''}`], ['Sumber data', `${R.file}${R.diperbarui ? ' · ' + R.diperbarui : ''}`]], [2900, W_P - 2900], { size: 20 });
+  const idTbl = () => tbl(['Identitas', 'Keterangan'], [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Status', I.status === 'swasta' ? 'Swasta' : 'Negeri'], ['Jumlah murid / rombel', `${I.murid || '–'} murid / ${I.rombel || '–'} rombel`], ['Pagu BOSP Reguler', pg ? 'Rp' + rpn(pg) : '–'], ['Kepala sekolah', `${I.kepsek || '–'}${I.nipKepsek ? ' (NIP ' + I.nipKepsek + ')' : ''}`], ['Pengawas sekolah', `${I.pengawas || '–'}${I.nipPengawas ? ' (NIP ' + I.nipPengawas + ')' : ''}`], ['Sumber data', `${R.file}${R.diperbarui ? ' · ' + R.diperbarui : ''}`]], [2900, W_P - 2900], { size: 20 });
+  if (lampiranSaja) {
+    sec('P');
+    add({ t: 'title', text: 'LAMPIRAN', size: 24 });
+    add({ t: 'title', text: 'RENCANA KERJA JANGKA PENDEK (RKJP) DAN RANCANGAN ARKAS', size: 26 });
+    add({ t: 'title', text: `${nama.toUpperCase()} · TAHUN ANGGARAN ${I.tahun}`, size: 24 });
+    add({ t: 'title', text: `Berdasarkan Rapor Pendidikan Tahun ${R.tahun}`, size: 22, plain: true, after: 240 });
+    idTbl();
+  } else {
+    /* halaman sampul */
+    sec('C', { cover: true }); add({ t: 'cover' });
+    /* bagian awal: pengesahan, kata pengantar, daftar isi (nomor halaman romawi) */
+    sec('P', { num: 'roman' });
+    add({ t: 'hc', text: 'LEMBAR PENGESAHAN' });
+    p(`Laporan Perencanaan Berbasis Data (PBD) dan Rancangan ARKAS Tahun Anggaran ${I.tahun} ${nama} yang disusun berdasarkan Rapor Pendidikan Tahun ${R.tahun} telah diperiksa dan disahkan.`, { just: true });
+    tbl(['Uraian', 'Keterangan'], [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Indikator prioritas', `${S.pilihan.length} indikator (${S.pilihan.map(q => q.kode).join(', ')})`], ['Kegiatan benahi', `${S.kegiatan.length} kegiatan, ${S.kegiatan.filter(k => k.biaya).length} berbiaya`], ['Anggaran kegiatan benahi', 'Rp' + rpn(c.total) + (pg ? ` (${g.fmtPct(g.pct(c.total, pg))} dari pagu Rp${rpn(pg)})` : '')]], [3200, W_P - 3200], { size: 22 });
+    add({ t: 'sign' });
+    add({ t: 'hc', text: 'KATA PENGANTAR', pb: true });
+    p(`Puji syukur ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat-Nya sehingga Laporan Perencanaan Berbasis Data (PBD) dan Rancangan ARKAS ${nama} Tahun Anggaran ${I.tahun} dapat diselesaikan.`, { just: true, indent: true });
+    p(`Laporan ini disusun berdasarkan Rapor Pendidikan Tahun ${R.tahun} sebagai dasar penyusunan Rencana Kerja Jangka Pendek (RKJP) dan Rencana Kegiatan dan Anggaran Sekolah (RKAS). Isinya meliputi profil sekolah, analisis capaian Rapor Pendidikan dan pemetaan delapan Standar Nasional Pendidikan, identifikasi masalah dan akar masalah, analisis SWOT, rekomendasi program, RKJP, rancangan ARKAS, program kerja kepala sekolah, serta evaluasi melalui Sistem Penjaminan Mutu Internal.`, { just: true, indent: true });
+    p(`Terima kasih kami sampaikan kepada pengawas sekolah, guru dan tenaga kependidikan, komite sekolah, orang tua murid, serta semua pihak yang telah berpartisipasi dalam proses refleksi dan penyusunan rencana ini.`, { just: true, indent: true });
+    p(`Kami menyadari laporan ini masih memiliki kekurangan. Saran dan masukan sangat kami harapkan untuk perbaikan pada siklus perencanaan berikutnya. Semoga laporan ini bermanfaat bagi peningkatan mutu layanan pendidikan di ${nama}.`, { just: true, indent: true });
+    add({ t: 'signKS' });
+    add({ t: 'toc', pb: true });
+    sec('P', { num: 'start' });
+  }
 
   const rk = g.ringkas();
   if (!lampiranSaja) {
@@ -54,6 +83,8 @@ function model(S, lampiranSaja) {
 
     /* BAB 2 */
     h1('BAB 2 PROFIL SEKOLAH');
+    h2('Identitas sekolah'); idTbl();
+    h2('Kondisi lingkungan dan potensi sekolah');
     const L = S.lanjut || {}; const pr = L.profil || {}; const ll = k => lj ? lj.lainList(k) : [];
     let t = `${nama} adalah sekolah dasar ${I.status === 'swasta' ? 'swasta' : 'negeri'}${I.npsn ? ' dengan NPSN ' + I.npsn : ''}${I.murid ? `, melayani ${I.murid} murid${I.rombel ? ' dalam ' + I.rombel + ' rombongan belajar' : ''}` : ''}.`;
     const lingk = (pr.lingk || []).concat(ll('lingk')); if (lingk.length) t += ` Sekolah berada di lingkungan ${daftar(lingk.map(low1))}.`;
@@ -64,7 +95,7 @@ function model(S, lampiranSaja) {
     if (ung.length) p(`Keunggulan dan program unggulan sekolah: ${daftar(ung.map(low1))}.`, { just: true });
     if (fas.length) p(`Fasilitas pendukung yang dimiliki: ${daftar(fas.map(low1))}.`, { just: true });
     if (!lingk.length && !ortu.length && !ung.length && !fas.length) p('Data lingkungan, keunggulan, dan fasilitas belum diisi sekolah pada Langkah Analisis Lanjutan.', { it: true });
-    p('Gambaran umum capaian Rapor Pendidikan:', { keepNext: true, after: 60 });
+    h2('Gambaran umum capaian Rapor Pendidikan');
     tbl(['Baik', 'Sedang', 'Kurang', 'Tidak tersedia', 'Skor naik', 'Skor turun'], [[rk.Baik, rk.Sedang, rk.Kurang, rk['Tidak tersedia'], rk.naik, rk.turun]], Array(6).fill(Math.floor(W_P / 6)), { size: 20, center: true });
 
     /* BAB 3 */
@@ -155,7 +186,7 @@ function model(S, lampiranSaja) {
 
   /* penutup (potret) */
   sec('P');
-  h1(lampiranSaja ? 'C. PEMENUHAN RAMBU BOSP' : '8.2 Pemenuhan rambu BOSP');
+  if (lampiranSaja) h1('C. PEMENUHAN RAMBU BOSP'); else h2('Pemenuhan rambu BOSP');
   const pp = v => pg ? g.fmtPct(g.pct(v, pg)) : '–'; const st = (ok, t) => ok ? 'Sesuai' : t;
   tbl(['Aturan', 'Batas', 'Rencana dari kegiatan benahi', 'Persentase', 'Keterangan'], [
     ['Penyediaan buku', 'Minimal 10%', 'Rp' + rpn(c.B), pp(c.B), !pg ? '–' : c.B >= .1 * pg ? 'Sudah memenuhi' : 'Kurang Rp' + rpn(.1 * pg - c.B) + ', dipenuhi dari belanja buku rutin'],
@@ -211,60 +242,88 @@ function model(S, lampiranSaja) {
       'Mengevaluasi dampak kegiatan dengan membandingkan capaian pada Rapor Pendidikan tahun berikutnya.'], true);
     if ((S.catatanAI || '').trim()) { h2('Catatan analisis tambahan'); g.istilah(S.catatanAI).split(/\n+/).filter(Boolean).forEach(t => p(t, { just: true })); }
   }
-  add({ t: 'sign' });
+  if (lampiranSaja) add({ t: 'sign' });
   return { secs, nama, I, judul: (lampiranSaja ? 'RKJP dan ARKAS ' : 'Laporan PBD ') + nama };
 }
 
 /* ================= RENDER WORD ================= */
 async function laporan(S, lampiranSaja) {
-  const X = window.docx; const md = model(S, lampiranSaja); const { I, nama } = md;
-  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, BorderStyle, PageOrientation, Footer, PageNumber, HeadingLevel, ImageRun, LevelFormat, VerticalAlign } = X;
-  const B = { style: BorderStyle.SINGLE, size: 4, color: '8C99AD' }; const borders = { top: B, bottom: B, left: B, right: B };
-  const run = (t, o = {}) => new TextRun({ text: String(t == null ? '' : t), font: F, size: o.size || 22, bold: o.bold, italics: o.it, color: o.color, underline: o.underline ? {} : undefined });
-  const cell = (t, w, o = {}) => new TableCell({ borders, width: { size: Math.round(w), type: WidthType.DXA }, columnSpan: o.span, verticalAlign: VerticalAlign.TOP, shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 50, bottom: 50, left: 90, right: 90 },
-    children: String(t == null ? '' : t).split('\n').map(line => new Paragraph({ children: [run(line, { size: o.size || 19, bold: o.bold })], alignment: o.right ? AlignmentType.RIGHT : o.center ? AlignmentType.CENTER : undefined, spacing: { after: 0, line: 252 } })) });
+  const X = window.docx; const md = model(S, lampiranSaja); const { I, nama } = md; const R = S.rapor;
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, BorderStyle, PageOrientation, Footer, PageNumber, NumberFormat, HeadingLevel, ImageRun, LevelFormat, VerticalAlign, Bookmark, PageReference, TabStopType, LeaderType } = X;
+  const heads = []; md.secs.forEach(s => s.b.forEach(b => { if (b.t === 'h1' || b.t === 'h2' || b.t === 'hc') { b.bm = 'bab' + heads.length; heads.push(b); } }));
+  const hrun = (b, sz) => b.bm ? [new Bookmark({ id: b.bm, children: [run(b.text, { size: sz, bold: true })] })] : [run(b.text, { size: sz, bold: true })];
+  const B = { style: BorderStyle.SINGLE, size: 4, color: '666666' }; const borders = { top: B, bottom: B, left: B, right: B };
+  const run = (t, o = {}) => new TextRun({ text: String(t == null ? '' : t), font: F, size: o.size || 24, bold: o.bold, italics: o.it, color: o.color, underline: o.underline ? {} : undefined });
+  const cell = (t, w, o = {}) => new TableCell({ borders, width: { size: Math.round(w), type: WidthType.DXA }, columnSpan: o.span, verticalAlign: VerticalAlign.TOP, shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 40, bottom: 40, left: 80, right: 80 },
+    children: String(t == null ? '' : t).split('\n').map(line => new Paragraph({ children: [run(line, { size: o.size, bold: o.bold })], alignment: o.right ? AlignmentType.RIGHT : o.center ? AlignmentType.CENTER : undefined, spacing: { after: 0, line: 240 } })) });
+  const C = AlignmentType.CENTER;
+  const cp = (t, o = {}) => new Paragraph({ alignment: C, children: [run(t, o)], spacing: { before: o.before || 0, after: o.after || 0 } });
+  const img = async (u, h, maxW) => { const s = await imgSize(u); const w = Math.min(maxW, Math.round(s.w / s.h * h)); return new ImageRun({ data: dataURLtoBytes(u), type: /png/.test(u.slice(0, 30)) ? 'png' : 'jpg', transformation: { width: w, height: Math.round(w / (s.w / s.h)) } }); };
+  const sig = async u => u ? [new Paragraph({ alignment: C, children: [await img(u, 70, 200)] })] : [new Paragraph({ children: [], spacing: { before: 1000 } })];
+  const noB = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }; const nb = { top: noB, bottom: noB, left: noB, right: noB };
+  const sc = (lines, im, w) => new TableCell({ borders: nb, width: { size: w, type: WidthType.DXA }, children: [...lines.slice(0, 2).map(t => new Paragraph({ alignment: C, children: [run(t)], spacing: { after: 0 } })), ...im, ...lines.slice(2).map((t, i) => new Paragraph({ alignment: C, children: [run(t, { bold: i === 0, underline: i === 0 })], spacing: { after: 0 } }))] });
+  const tempatTgl = `${I.tempat || 'Kudus'}, ${tgl(I.tanggal)}`;
   let inst = 0;
-  const conv = async blk => {
+  const conv = async (blk, o, last) => {
+    const AWd = AW[o === 'L' ? 'L' : 'P'];
     switch (blk.t) {
-      case 'title': return [new Paragraph({ alignment: AlignmentType.CENTER, children: [run(blk.text, { size: blk.size, bold: !blk.plain, color: blk.color || (blk.plain ? '444444' : undefined) })], spacing: { after: blk.after || 0 } })];
-      case 'h1': return [new Paragraph({ heading: HeadingLevel.HEADING_1, children: [run(blk.text, { size: 26, bold: true, color: NAVY })], spacing: { before: 280, after: 120 }, keepNext: true })];
-      case 'h2': return [new Paragraph({ heading: HeadingLevel.HEADING_2, children: [run(blk.text, { size: 23, bold: true, color: NAVY })], spacing: { before: 200, after: 80 }, keepNext: true })];
+      case 'cover': {
+        const th = (I.tanggal ? new Date(I.tanggal + 'T00:00:00') : new Date()).getFullYear();
+        const out = [cp('LAPORAN', { size: 32, bold: true, before: 600 }), cp('PERENCANAAN BERBASIS DATA (PBD)', { size: 32, bold: true }), cp('DAN RANCANGAN ARKAS', { size: 32, bold: true }), cp(`TAHUN ANGGARAN ${I.tahun}`, { size: 28, bold: true, after: 240 }), cp(`Berdasarkan Rapor Pendidikan Tahun ${R.tahun}`, { size: 24, it: true, after: 1000 })];
+        out.push(I.logo ? new Paragraph({ alignment: C, children: [await img(I.logo, 170, 230)], spacing: { after: 1000 } }) : new Paragraph({ children: [], spacing: { before: 2400 } }));
+        out.push(cp('Disusun oleh:', { size: 24, after: 120 }), cp(nama.toUpperCase(), { size: 28, bold: true }), cp(I.npsn ? `NPSN ${I.npsn}` : '', { size: 24, after: 1600 }));
+        out.push(cp(nama.toUpperCase(), { size: 26, bold: true }), cp(`KECAMATAN ${(I.kecamatan || 'Kota').toUpperCase()}`, { size: 26, bold: true }), cp(`KABUPATEN ${(I.tempat || 'Kudus').toUpperCase()}`, { size: 26, bold: true }), cp(String(th), { size: 26, bold: true }));
+        return out;
+      }
+      case 'title': return [new Paragraph({ alignment: C, children: [run(blk.text, { size: blk.size, bold: !blk.plain })], spacing: { after: blk.after || 0 } })];
+      case 'hc': return [new Paragraph({ heading: HeadingLevel.HEADING_1, alignment: C, pageBreakBefore: !!blk.pb, children: hrun(blk, 28), spacing: { before: 0, after: 360 } })];
+      case 'h1': return [new Paragraph({ heading: HeadingLevel.HEADING_1, alignment: C, pageBreakBefore: !!blk.pb, children: hrun(blk, 28), spacing: { before: 0, after: 360 }, keepNext: true })];
+      case 'h2': return [new Paragraph({ heading: HeadingLevel.HEADING_2, children: hrun(blk, 24), spacing: { before: 240, after: 120 }, keepNext: true })];
       case 'gap': return [new Paragraph({ children: [], spacing: { after: 80 } })];
-      case 'p': return [new Paragraph({ children: Array.isArray(blk.text) ? blk.text.map(r => run(r.text, { bold: r.bold, size: blk.size })) : [run(blk.text, { size: blk.size, bold: blk.bold, it: blk.it })], alignment: blk.just ? AlignmentType.JUSTIFIED : undefined, spacing: { before: blk.before || 0, after: blk.after == null ? 120 : blk.after, line: 288 }, keepNext: blk.keepNext })];
-      case 'list': { const k = ++inst; return blk.items.map(t => new Paragraph({ children: [run(t)], numbering: { reference: blk.num ? 'n' : 'b', level: 0, instance: k }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 60, line: 288 } })); }
+      case 'p': return [new Paragraph({ children: Array.isArray(blk.text) ? blk.text.map(r => run(r.text, { bold: r.bold })) : [run(blk.text, { size: blk.size, bold: blk.bold, it: blk.it })], alignment: blk.just ? AlignmentType.JUSTIFIED : undefined, indent: blk.indent ? { firstLine: 567 } : undefined, spacing: { before: blk.before || 0, after: blk.after == null ? 120 : blk.after, line: 360 }, keepNext: blk.keepNext })];
+      case 'list': { const k = ++inst; return blk.items.map(t => new Paragraph({ children: [run(t)], numbering: { reference: blk.num ? 'n' : 'b', level: 0, instance: k }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 60, line: 360 } })); }
+      case 'toc': return [new Paragraph({ alignment: C, pageBreakBefore: !!blk.pb, children: [run('DAFTAR ISI', { size: 28, bold: true })], spacing: { after: 360 } }), ...heads.map(h => new Paragraph({ style: 'Isi', tabStops: [{ type: TabStopType.RIGHT, position: AW.P - 10, leader: LeaderType.DOT }], indent: h.t === 'h2' ? { left: 400 } : undefined, spacing: { before: h.t === 'h2' ? 0 : 100, after: 40 }, children: [run(h.text + '\t', { size: 24, bold: h.t !== 'h2' }), new PageReference(h.bm)] }))];
       case 'tbl': {
-        const w = blk.w, total = w.reduce((a, b) => a + b, 0), sz = blk.size || 19;
-        const trs = [new TableRow({ tableHeader: true, cantSplit: true, children: blk.head.map((h, i) => cell(h, w[i], { fill: HEAD, bold: true, size: sz, center: blk.center })) })];
+        const k = AWd / blk.w.reduce((a, b) => a + b, 0); const w = blk.w.map(x => Math.round(x * k)); const total = w.reduce((a, b) => a + b, 0); const sz = Math.max(18, blk.size || 20);
+        const trs = [new TableRow({ tableHeader: true, cantSplit: true, children: blk.head.map((h, i) => cell(h, w[i], { fill: HEAD, bold: true, size: sz, center: true })) })];
         blk.rows.forEach(r => {
           if (r.group) { trs.push(new TableRow({ cantSplit: true, children: [cell(r.group, total, { span: w.length, fill: SOFT, bold: true, size: sz })] })); return; }
           const cells = r.cells || r; trs.push(new TableRow({ cantSplit: true, children: cells.map((v, i) => cell(v, w[i], { size: sz, center: blk.center, right: (blk.right || []).includes(i), bold: r.cells ? r.bold : false, fill: (r.est && blk.estCol === i) ? EST : (r.cells ? r.fill : undefined) })) }));
         });
-        return [new Table({ width: { size: Math.round(total), type: WidthType.DXA }, columnWidths: w.map(Math.round), rows: trs })];
+        const tb = new Table({ width: { size: total, type: WidthType.DXA }, columnWidths: w, rows: trs });
+        return last ? [tb] : [tb, new Paragraph({ children: [run('', { size: 2 })], spacing: { before: 0, after: 100, line: 20, lineRule: 'exact' } })];
       }
       case 'sign': {
-        const sig = async u => { if (!u) return [new Paragraph({ children: [], spacing: { before: 900 } })]; const s = await imgSize(u); const h = 70, ww = Math.min(200, Math.round(s.w / s.h * h)); return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: dataURLtoBytes(u), type: /png/.test(u.slice(0, 30)) ? 'png' : 'jpg', transformation: { width: ww, height: h } })] })]; };
-        const noB = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }; const nb = { top: noB, bottom: noB, left: noB, right: noB };
-        const sc = (lines, img) => new TableCell({ borders: nb, width: { size: W_P / 2, type: WidthType.DXA }, children: [...lines.slice(0, 2).map(t => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t)], spacing: { after: 0 } })), ...img, ...lines.slice(2).map((t, i) => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t, { bold: i === 0, underline: i === 0 })], spacing: { after: 0 } }))] });
-        return [new Paragraph({ children: [], spacing: { before: 360, after: 0 }, keepNext: true }),
-          new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(`${I.tempat || 'Kudus'}, ${tgl(I.tanggal)}`)], keepNext: true, spacing: { after: 120 } }),
-          new Table({ width: { size: W_P, type: WidthType.DXA }, columnWidths: [W_P / 2, W_P / 2], rows: [new TableRow({ cantSplit: true, children: [sc(['Mengetahui,', 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], await sig(I.ttdPengawas)), sc(['', 'Kepala Sekolah', I.kepsek || '(.............................)', 'NIP ' + (I.nipKepsek || '')], await sig(I.ttdKepsek))] })] })];
+        const W = AW.P / 2;
+        return [new Paragraph({ children: [], spacing: { before: 240, after: 0 }, keepNext: true }),
+          new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(tempatTgl)], keepNext: true, spacing: { after: 120 } }),
+          new Table({ width: { size: AW.P, type: WidthType.DXA }, columnWidths: [W, W], rows: [new TableRow({ cantSplit: true, children: [sc(['Mengetahui,', 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], await sig(I.ttdPengawas), W), sc(['', 'Kepala Sekolah', I.kepsek || '(.............................)', 'NIP ' + (I.nipKepsek || '')], await sig(I.ttdKepsek), W)] })] })];
+      }
+      case 'signKS': {
+        const W = AW.P / 2;
+        return [new Paragraph({ children: [], spacing: { before: 240 } }), new Table({ width: { size: AW.P, type: WidthType.DXA }, columnWidths: [W, W], rows: [new TableRow({ cantSplit: true, children: [new TableCell({ borders: nb, width: { size: W, type: WidthType.DXA }, children: [new Paragraph({ children: [] })] }), sc([tempatTgl, 'Kepala Sekolah', I.kepsek || '(.............................)', 'NIP ' + (I.nipKepsek || '')], await sig(I.ttdKepsek), W)] })] })];
       }
     }
     return [];
   };
-  const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(`SIGAP PBD · ${nama} · Halaman `, { size: 16, color: '666666' }), new TextRun({ children: [PageNumber.CURRENT], font: F, size: 16, color: '666666' })] })] });
-  const port = { size: { width: A4.w, height: A4.h }, margin: { top: M, bottom: M, left: M, right: M } };
-  const land = { size: { width: A4.w, height: A4.h, orientation: PageOrientation.LANDSCAPE }, margin: { top: M, bottom: M, left: M, right: M } };
+  const footer = new Footer({ children: [new Paragraph({ style: 'Isi', alignment: C, children: [new TextRun({ children: [PageNumber.CURRENT], font: F, size: 22 })] })] });
   const sections = [];
-  for (const s of md.secs) { const ch = []; for (const b of s.b) ch.push(...await conv(b)); sections.push({ properties: { page: s.o === 'L' ? land : port }, footers: { default: footer }, children: ch }); }
+  for (const s of md.secs) {
+    const ch = []; for (let i = 0; i < s.b.length; i++) ch.push(...await conv(s.b[i], s.o, i === s.b.length - 1));
+    const page = s.o === 'L' ? { size: { width: A4.w, height: A4.h, orientation: PageOrientation.LANDSCAPE }, margin: ML } : { size: { width: A4.w, height: A4.h }, margin: MP };
+    if (s.num === 'roman') page.pageNumbers = { start: 1, formatType: NumberFormat.LOWER_ROMAN };
+    if (s.num === 'start') page.pageNumbers = { start: 1, formatType: NumberFormat.DECIMAL };
+    sections.push({ properties: { page }, footers: s.cover ? undefined : { default: footer }, children: ch });
+  }
   const doc = new Document({
-    creator: 'SIGAP PBD', title: md.judul,
-    styles: { default: { document: { run: { font: F, size: 22 } } }, paragraphStyles: [
-      { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: F, size: 26, bold: true, color: NAVY }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true, outlineLevel: 0 } },
-      { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: F, size: 23, bold: true, color: NAVY }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true, outlineLevel: 1 } }] },
+    creator: 'SIGAP PBD', title: md.judul, features: { updateFields: !lampiranSaja },
+    styles: { default: { document: { run: { font: F, size: 2 } } }, paragraphStyles: [
+      { id: 'Isi', name: 'Isi', basedOn: 'Normal', run: { font: F, size: 24 } },
+      { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: F, size: 28, bold: true, color: '000000' }, paragraph: { spacing: { before: 0, after: 360 }, keepNext: true, outlineLevel: 0 } },
+      { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: F, size: 24, bold: true, color: '000000' }, paragraph: { spacing: { before: 240, after: 120 }, keepNext: true, outlineLevel: 1 } }] },
     numbering: { config: [
-      { reference: 'n', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 480, hanging: 320 } } } }] },
-      { reference: 'b', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 480, hanging: 320 } } } }] }] },
+      { reference: 'n', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { run: { font: F, size: 24 }, paragraph: { indent: { left: 480, hanging: 360 } } } }] },
+      { reference: 'b', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { run: { font: F, size: 24 }, paragraph: { indent: { left: 480, hanging: 360 } } } }] }] },
     sections
   });
   const blob = await Packer.toBlob(doc);
@@ -273,27 +332,38 @@ async function laporan(S, lampiranSaja) {
 
 /* ================= PRATINJAU LAYAR ================= */
 function pratinjau(S, lampiranSaja) {
-  const md = model(S, lampiranSaja); const I = md.I;
+  const md = model(S, lampiranSaja); const I = md.I; const R = S.rapor;
   const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const br = s => e(s).replace(/\n/g, '<br>');
-  const toc = [];
-  const html = md.secs.map(s => `<div class="pv-page ${s.o === 'L' ? 'land' : ''}">${s.b.map(b => {
+  const heads = []; md.secs.forEach(s => s.b.forEach(b => { if (b.t === 'h1' || b.t === 'h2' || b.t === 'hc') heads.push(b); }));
+  const toc = []; let hid = 0;
+  const tempatTgl = `${e(I.tempat || 'Kudus')}, ${e(tgl(I.tanggal))}`;
+  const ttd = (u) => u ? `<img src="${u}" alt="">` : '<div class="sp"></div>';
+  const blk = b => {
     switch (b.t) {
-      case 'title': return `<div class="pv-title" style="font-size:${b.size / 2 + 1}px;${b.plain ? 'font-weight:400;color:#555;margin-bottom:14px' : ''}${b.color ? ';color:#' + b.color : ''}">${e(b.text)}</div>`;
-      case 'h1': { const id = 'pv' + toc.length; toc.push([id, b.text]); return `<h2 class="pv-h1" id="${id}">${e(b.text)}</h2>`; }
+      case 'cover': { const th = (I.tanggal ? new Date(I.tanggal + 'T00:00:00') : new Date()).getFullYear();
+        return `<div class="pv-cover"><div class="t1">LAPORAN<br>PERENCANAAN BERBASIS DATA (PBD)<br>DAN RANCANGAN ARKAS<br>TAHUN ANGGARAN ${e(I.tahun)}</div><div class="t2">Berdasarkan Rapor Pendidikan Tahun ${e(R.tahun)}</div>${I.logo ? `<img src="${I.logo}" alt="Logo sekolah">` : '<div class="nologo"></div>'}<div>Disusun oleh:</div><div class="t3">${e(md.nama.toUpperCase())}</div><div>${I.npsn ? 'NPSN ' + e(I.npsn) : ''}</div><div class="t4">${e(md.nama.toUpperCase())}<br>KECAMATAN ${e((I.kecamatan || 'Kota').toUpperCase())}<br>KABUPATEN ${e((I.tempat || 'Kudus').toUpperCase())}<br>${th}</div></div>`; }
+      case 'title': return `<div class="pv-title" style="font-size:${b.size / 2 + 2}px;${b.plain ? 'font-weight:400;color:#555;margin-bottom:14px' : ''}">${e(b.text)}</div>`;
+      case 'hc': case 'h1': { const id = 'pv' + hid++; toc.push([id, b.text]); return `<h2 class="pv-h1" id="${id}">${e(b.text)}</h2>`; }
       case 'h2': return `<h3 class="pv-h2">${e(b.text)}</h3>`;
       case 'gap': return '<div style="height:8px"></div>';
-      case 'p': return `<p class="${b.just ? 'j' : ''}" style="${b.it ? 'font-style:italic;' : ''}${b.bold ? 'font-weight:700;' : ''}">${Array.isArray(b.text) ? b.text.map(r => r.bold ? `<b>${e(r.text)}</b>` : e(r.text)).join('') : e(b.text)}</p>`;
+      case 'p': return `<p class="${b.just ? 'j' : ''}" style="${b.it ? 'font-style:italic;' : ''}${b.bold ? 'font-weight:700;' : ''}${b.indent ? 'text-indent:1cm;' : ''}">${Array.isArray(b.text) ? b.text.map(r => r.bold ? `<b>${e(r.text)}</b>` : e(r.text)).join('') : e(b.text)}</p>`;
       case 'list': return `<${b.num ? 'ol' : 'ul'}>${b.items.map(t => `<li>${e(t)}</li>`).join('')}</${b.num ? 'ol' : 'ul'}>`;
+      case 'toc': return `<h2 class="pv-h1">DAFTAR ISI</h2><div class="pv-toc">${heads.map(h => `<div class="${h.t === 'h2' ? 'l2' : 'l1'}">${e(h.text)}</div>`).join('')}</div><p class="small">Nomor halaman tampil di file Word. Jika Word bertanya “update the fields?”, klik Yes/Ya.</p>`;
       case 'tbl': { const tot = b.w.reduce((a, c) => a + c, 0);
-        return `<div class="pv-tw"><table class="pv-t" style="font-size:${Math.max(11, b.size / 2 + 2)}px"><colgroup>${b.w.map(x => `<col style="width:${(x / tot * 100).toFixed(1)}%">`).join('')}</colgroup><thead><tr>${b.head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => r.group ? `<tr class="grp"><td colspan="${b.w.length}">${e(r.group)}</td></tr>` : `<tr class="${r.bold ? 'tb' : ''}">${(r.cells || r).map((v, i) => `<td class="${(b.right || []).includes(i) ? 'r' : ''}${b.center ? ' c' : ''}${r.est && b.estCol === i ? ' est' : ''}">${br(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
-      case 'sign': return `<div class="pv-sign"><div class="r">${e(I.tempat || 'Kudus')}, ${e(tgl(I.tanggal))}</div><div class="cols"><div>Mengetahui,<br>Pengawas Sekolah${I.ttdPengawas ? `<img src="${I.ttdPengawas}" alt="">` : '<div class="sp"></div>'}<b>${e(I.pengawas || '(.............................)')}</b><br>NIP ${e(I.nipPengawas)}</div><div><br>Kepala Sekolah${I.ttdKepsek ? `<img src="${I.ttdKepsek}" alt="">` : '<div class="sp"></div>'}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
+        return `<div class="pv-tw"><table class="pv-t" style="font-size:${Math.max(12, b.size / 2 + 3)}px"><colgroup>${b.w.map(x => `<col style="width:${(x / tot * 100).toFixed(1)}%">`).join('')}</colgroup><thead><tr>${b.head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => r.group ? `<tr class="grp"><td colspan="${b.w.length}">${e(r.group)}</td></tr>` : `<tr class="${r.bold ? 'tb' : ''}">${(r.cells || r).map((v, i) => `<td class="${(b.right || []).includes(i) ? 'r' : ''}${b.center ? ' c' : ''}${r.est && b.estCol === i ? ' est' : ''}">${br(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+      case 'sign': return `<div class="pv-sign"><div class="r">${tempatTgl}</div><div class="cols"><div>Mengetahui,<br>Pengawas Sekolah${ttd(I.ttdPengawas)}<b>${e(I.pengawas || '(.............................)')}</b><br>NIP ${e(I.nipPengawas)}</div><div><br>Kepala Sekolah${ttd(I.ttdKepsek)}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
+      case 'signKS': return `<div class="pv-sign"><div class="cols"><div></div><div>${tempatTgl}<br>Kepala Sekolah${ttd(I.ttdKepsek)}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
     }
     return '';
-  }).join('')}</div>`).join('');
+  };
+  const pages = [];
+  md.secs.forEach(s => { let pg = []; const flush = () => { if (pg.length) pages.push(`<div class="pv-page ${s.o === 'L' ? 'land' : ''}">${pg.join('')}</div>`); pg = []; };
+    s.b.forEach(b => { if (b.pb) flush(); pg.push(blk(b)); }); flush(); });
+  const html = pages.join('');
   let ov = document.getElementById('pv'); if (ov) ov.remove();
   ov = document.createElement('div'); ov.id = 'pv'; ov.className = 'pv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Pratinjau laporan');
-  ov.innerHTML = `<div class="pv-bar"><b>Pratinjau: ${e(md.judul)}</b>${toc.length > 1 ? `<select id="pvToc" aria-label="Lompat ke bab"><option value="">Lompat ke bab…</option>${toc.map(([id, t]) => `<option value="${id}">${e(t)}</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn primary sm" type="button" id="${lampiranSaja ? 'dlLampiran' : 'dlLaporan'}">Unduh Word</button><button class="btn sm" type="button" id="pvTutup">Tutup</button></div><div class="pv-body">${html}<p class="small" style="text-align:center">Pratinjau layar. Tata letak halaman di Word (A4) dapat sedikit berbeda.</p></div>`;
+  ov.innerHTML = `<div class="pv-bar"><b>Pratinjau: ${e(md.judul)}</b>${toc.length > 1 ? `<select id="pvToc" aria-label="Lompat ke bagian"><option value="">Lompat ke bagian…</option>${toc.map(([id, t]) => `<option value="${id}">${e(t)}</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn primary sm" type="button" id="${lampiranSaja ? 'dlLampiran' : 'dlLaporan'}">Unduh Word</button><button class="btn sm" type="button" id="pvTutup">Tutup</button></div><div class="pv-body">${html}<p class="small" style="text-align:center;color:#fff">Pratinjau layar. Tata letak halaman di Word (A4) dapat sedikit berbeda.</p></div>`;
   document.body.appendChild(ov); document.body.style.overflow = 'hidden';
   const tutup = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', esc); };
   const esc = ev => { if (ev.key === 'Escape') tutup(); };
