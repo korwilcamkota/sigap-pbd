@@ -9,7 +9,7 @@ Alamat: https://korwilcamkota.github.io/sigap-pbd/
 - Kode kegiatan sesuai Kode Referensi ARKAS 4; harga dan kode rekening sesuai SSH Kudus 2026.
 - LKS tidak dianggarkan. Konsumsi hanya minuman/kudapan kemasan dari SSH dengan syarat ketat: pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua (kebijakan Korwilcam Kota).
 - Analisis Lanjutan (v1.3): profil sekolah, pemetaan 8 SNP, SWOT, rekomendasi program, program kerja kepala sekolah, 7 KAIH, SPMI, dan saran. Pilihan klik dengan kotak "Lainnya"; isian awal otomatis dari data Rapor.
-- Unduhan: Laporan PBD format dokumen resmi (sampul dengan logo sekolah opsional, lembar pengesahan, kata pengantar, daftar isi, BAB I–X; Word A4, Times New Roman 12), RKJP dan ARKAS (Word dan Excel), File Kerja (.json). Tersedia pratinjau laporan di layar.
+- Unduhan: Laporan PBD format dokumen resmi (sampul dengan logo sekolah opsional, lembar pengesahan, kata pengantar, daftar isi, BAB I–X; Word A4, Times New Roman 12 pt, judul proporsional), RKJP dan ARKAS (Word dan Excel), File Kerja (.json). Tersedia pratinjau laporan di layar.
 
 Isi folder:
 

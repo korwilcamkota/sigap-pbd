@@ -21,6 +21,7 @@ const RAMBU_T = { B: 'Buku', P: 'Sarpras', H: 'Honor' };
 const rpn = n => Math.round(n || 0).toLocaleString('id-ID');
 const low1 = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 const daftar = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1];
+const pendekK = t => t.length > 160 ? t.slice(0, 160).replace(/\s+\S*$/, '') + '…' : t;
 const bul = a => a.length ? a.map(x => '• ' + x).join('\n') : '–';
 
 function dataURLtoBytes(u) { const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
@@ -122,7 +123,7 @@ function model(S, lampiranSaja) {
     if (lj) {
       h2('3.4 Pemetaan pada 8 Standar Nasional Pendidikan');
       const sn = lj.snpRingkas();
-      tbl(['No', 'Standar', 'Indikator Rapor', 'Status', 'Kondisi nyata'], sn.map(s => [s.idx + 1, s.n.replace('Standar ', ''), s.utama.map(i => `${i.kode} ${i.nama}: ${i.kategori || '–'}`).join('\n') || '–', s.status, s.kondisi]), [450, 1900, 4300, 1450, W_P - 8100], { size: 18 });
+      tbl(['No', 'Standar', 'Indikator Rapor', 'Status', 'Kondisi nyata'], sn.map(s => [s.idx + 1, s.n.replace('Standar ', ''), s.utama.map(i => `${i.kode} ${i.nama}: ${i.kategori || '–'}`).join('\n') || '–', s.status, s.kondisi]), [600, 1800, 4100, 1500, W_P - 8000], { size: 18 });
       sn.forEach(s => p([{ text: `${s.idx + 1}. ${s.n}. `, bold: true }, { text: s.teks }], { just: true, before: 60 }));
     }
     const so = g.sorotan();
@@ -135,13 +136,13 @@ function model(S, lampiranSaja) {
     /* BAB 4 */
     h1('BAB 4 IDENTIFIKASI MASALAH DAN AKAR MASALAH');
     p(`Identifikasi masalah dilakukan dengan membaca Rekomendasi Prioritas Rapor Pendidikan, indikator berkategori Kurang atau menurun tajam, serta refleksi warga sekolah. Akar masalah ditelusuri hingga indikator turunan yang menjadi penyebab langsung.`, { just: true });
-    tbl(['No', 'Indikator masalah', 'Akar masalah', 'Refleksi dan bukti sekolah'], S.pilihan.map((q, i) => { const x = ind(q.kode); return [i + 1, `${q.kode} ${x.nama || ''}\n${x.kategori || ''} ${x.skorT || ''}${x.delta ? '\n' + x.perubahan : ''}`, bul(q.akar.map(a => a.label)), g.istilah(q.refleksi) || '–']; }), [450, 2500, 3600, W_P - 6550], { size: 18 });
+    tbl(['No', 'Indikator masalah', 'Akar masalah', 'Refleksi dan bukti sekolah'], S.pilihan.map((q, i) => { const x = ind(q.kode); return [i + 1, `${q.kode} ${x.nama || ''}\n${x.kategori || ''} ${x.skorT || ''}${x.delta ? '\n' + x.perubahan : ''}`, bul(q.akar.map(a => a.label)), g.istilah(q.refleksi) || '–']; }), [600, 2500, 3500, W_P - 6600], { size: 18 });
 
     /* BAB 5 */
     h1('BAB 5 PRIORITAS DAN ANALISIS SWOT');
     h2('5.1 Penetapan prioritas');
     p(`Sekolah menetapkan ${S.pilihan.length} indikator sebagai prioritas perbaikan dengan pertimbangan berikut:`, { keepNext: true });
-    tbl(['No', 'Indikator prioritas', 'Capaian', 'Alasan dipilih'], S.pilihan.map((q, i) => { const x = ind(q.kode); return [i + 1, `${q.kode} ${x.nama || ''}`, `${x.kategori || '–'} ${x.skorT || ''}`, g.alasanPilih(q) || '–']; }), [450, 3600, 1700, W_P - 5750], { size: 18 });
+    tbl(['No', 'Indikator prioritas', 'Capaian', 'Alasan dipilih'], S.pilihan.map((q, i) => { const x = ind(q.kode); return [i + 1, `${q.kode} ${x.nama || ''}`, `${x.kategori || '–'} ${x.skorT || ''}`, g.alasanPilih(q) || '–']; }), [600, 3500, 1700, W_P - 5800], { size: 18 });
     if (lj) {
       h2('5.2 Matriks SWOT');
       const sS = lj.swotTeks('S'), sW = lj.swotTeks('W'), sO = lj.swotTeks('O'), sT = lj.swotTeks('T');
@@ -157,7 +158,7 @@ function model(S, lampiranSaja) {
     /* BAB 6 */
     h1('BAB 6 REKOMENDASI PROGRAM');
     p('Setiap indikator prioritas dijabarkan menjadi program/kegiatan benahi dengan target dan alat ukur keberhasilan. Rincian pelaksanaan tercantum pada RKJP (BAB 7) dan pembiayaannya pada rancangan ARKAS (BAB 8).', { just: true });
-    if (lj) tbl(['No', 'Prioritas', 'Program/kegiatan benahi', 'Target', 'Alat ukur', 'Penanggung jawab / waktu'], lj.rekRows().map((r, i) => [i + 1, `${r.p.kode} ${r.x.nama || ''}`, bul(r.keg), bul(r.target), bul(r.ukur), [r.pj, r.waktu].filter(Boolean).join('\n') || '–']), [400, 1700, 2900, 1650, 1650, W_P - 8300], { size: 17 });
+    if (lj) tbl(['No', 'Prioritas', 'Program/kegiatan benahi', 'Target', 'Alat ukur', 'Penanggung jawab / waktu'], lj.rekRows().map((r, i) => [i + 1, `${r.p.kode} ${r.x.nama || ''}`, bul(r.keg), bul(r.target), bul(r.ukur), [r.pj, r.waktu].filter(Boolean).join('\n') || '–']), [600, 1600, 2600, 1550, 1550, W_P - 7900], { size: 17 });
   }
 
   /* RKJP & ARKAS (lanskap) */
@@ -168,7 +169,7 @@ function model(S, lampiranSaja) {
     const x = ind(q.kode); rkjpRows.push({ group: `${q.kode} ${x.nama || ''} (${x.kategori || ''} ${x.skorT || ''})` });
     S.kegiatan.filter(k => k.pilihanId === q.id).forEach(k => { const ak = q.akar.find(a => a.id === k.akarId); rkjpRows.push([++no, ak ? ak.label : q.akar.map(a => a.label).join('; '), g.istilah(k.nama), g.istilah(k.implementasi) || '–', k.biaya ? 'Ya' : 'Tidak', g.ASPEK[k.aspek] || '', k.pj || '–', k.waktu || '–']); });
   });
-  tbl(['No', 'Akar masalah', 'Kegiatan benahi', 'Penjelasan implementasi', 'Biaya?', 'Aspek perencanaan', 'Penanggung jawab', 'Waktu'], rkjpRows, [480, 2300, 2900, 3400, 700, 1600, 1500, W_L - 12880], { size: 17 });
+  tbl(['No', 'Akar masalah', 'Kegiatan benahi', 'Penjelasan implementasi', 'Biaya?', 'Aspek perencanaan', 'Penanggung jawab', 'Waktu'], rkjpRows, [560, 2200, 2800, 2900, 950, 1850, 1600, W_L - 12860], { size: 17 });
 
   h1(lampiranSaja ? 'B. RANCANGAN ARKAS' : 'BAB 8 RANCANGAN ARKAS');
   if (!lampiranSaja) h2('8.1 Rincian kegiatan dan anggaran');
@@ -178,11 +179,11 @@ function model(S, lampiranSaja) {
     const ks = S.kegiatan.filter(k => k.biaya && (k.aspek || 1) === asp); const rows = S.arkas.filter(a => ks.some(k => k.id === a.kegiatanId));
     if (!rows.length) return;
     aRows.push({ group: g.ASPEK[asp] }); let sub = 0;
-    ks.forEach(k => S.arkas.filter(a => a.kegiatanId === k.id).forEach((a, j) => { const t = g.num(a.jumlah) * g.num(a.harga); sub += t; aRows.push({ cells: [++no, j ? '' : g.istilah(k.nama).slice(0, 200), a.kode, (D.codes[a.kode] || {}).u || '', a.uraian, a.bulan, a.jumlah, a.satuan, rpn(g.num(a.harga)) + (a.est ? '*' : '') + (a.max && g.num(a.harga) > a.max ? ' (>SSH)' : ''), rpn(t), (a.jenis === 'M' ? 'Modal' : 'Barang/Jasa') + (a.rek ? '\n' + a.rek : '') + (g.rambuKode(a.kode) ? '\n(' + RAMBU_T[g.rambuKode(a.kode)] + ')' : '') + (g.isKonsumsi(a) ? '\n(Konsumsi' + (a.syaratOK ? ', syarat ✓' : ', syarat belum dicentang') + ')' : '')], est: a.est || (a.max && g.num(a.harga) > a.max) }); }));
-    aRows.push({ cells: ['', 'Subtotal ' + g.ASPEK[asp], '', '', '', '', '', '', '', rpn(sub), ''], bold: true, fill: SOFT });
+    ks.forEach(k => { const ar = S.arkas.filter(a => a.kegiatanId === k.id); if (ar.length) aRows.push({ group: 'Kegiatan benahi: ' + pendekK(g.istilah(k.nama)), sub: true }); ar.forEach((a, j) => { const t = g.num(a.jumlah) * g.num(a.harga); sub += t; aRows.push({ cells: [++no, a.kode, (D.codes[a.kode] || {}).u || '', a.uraian, a.bulan, a.jumlah, a.satuan, rpn(g.num(a.harga)) + (a.est ? '*' : '') + (a.max && g.num(a.harga) > a.max ? ' (>SSH)' : ''), rpn(t), (a.jenis === 'M' ? 'Modal' : 'Barang/Jasa') + (a.rek ? '\n' + a.rek : '') + (g.rambuKode(a.kode) ? '\n(' + RAMBU_T[g.rambuKode(a.kode)] + ')' : '') + (g.isKonsumsi(a) ? '\n(Konsumsi' + (a.syaratOK ? ', syarat ✓' : ', syarat belum dicentang') + ')' : '')], est: a.est || (a.max && g.num(a.harga) > a.max) }); }); });
+    aRows.push({ cells: ['', 'Subtotal ' + g.ASPEK[asp], '', '', '', '', '', '', rpn(sub), ''], bold: true, fill: SOFT });
   });
-  aRows.push({ cells: ['', 'TOTAL KEGIATAN BENAHI', '', '', '', '', '', '', '', rpn(c.total), ''], bold: true, fill: HEAD });
-  tbl(['No', 'Kegiatan benahi', 'Kode', 'Kegiatan ARKAS', 'Uraian', 'Bulan', 'Jml', 'Satuan', 'Harga satuan (Rp)', 'Total (Rp)', 'Jenis belanja / rekening'], aRows, [420, 2000, 900, 2100, 2400, 900, 500, 800, 1150, 1250, W_L - 12420], { size: 16, right: [6, 8, 9], estCol: 8 });
+  aRows.push({ cells: ['', 'TOTAL KEGIATAN BENAHI', '', '', '', '', '', '', rpn(c.total), ''], bold: true, fill: HEAD });
+  tbl(['No', 'Kode', 'Kegiatan ARKAS', 'Uraian', 'Bulan', 'Jml', 'Satuan', 'Harga satuan (Rp)', 'Total (Rp)', 'Jenis belanja / rekening'], aRows, [560, 1250, 2100, 2450, 1200, 650, 1100, 1500, 1600, W_L - 12410], { size: 16, right: [5, 7, 8], estCol: 7 });
 
   /* penutup (potret) */
   sec('P');
@@ -205,11 +206,11 @@ function model(S, lampiranSaja) {
     if (lj) {
       const kr = lj.kepsekRows();
       h2('9.1 Program prioritas kepala sekolah');
-      if (kr.length) { p(`Kepala sekolah menetapkan ${kr.length} program kerja yang mengawal pelaksanaan rencana peningkatan mutu:`, { keepNext: true }); tbl(['No', 'Program', 'Indikator acuan', 'Kegiatan RKJP terkait', 'Waktu'], kr.map((r, i) => [i + 1, r.n, r.ind.join('\n') || '–', bul(r.keg.slice(0, 4)), r.waktu]), [400, 2100, 2600, W_P - 6500, 1400], { size: 17 }); }
+      if (kr.length) { p(`Kepala sekolah menetapkan ${kr.length} program kerja yang mengawal pelaksanaan rencana peningkatan mutu:`, { keepNext: true }); tbl(['No', 'Program', 'Indikator acuan', 'Kegiatan RKJP terkait', 'Waktu'], kr.map((r, i) => [i + 1, r.n, r.ind.join('\n') || '–', bul(r.keg.slice(0, 4)), r.waktu]), [600, 2000, 2500, W_P - 6500, 1400], { size: 17 }); }
       else p('Program kerja kepala sekolah belum dipilih.', { it: true });
       const kh = lj.kaihRows();
       h2('9.2 Program pembiasaan 7 Kebiasaan Anak Indonesia Hebat');
-      if (kh.length) { tbl(['No', 'Program pembiasaan', 'Kebiasaan sasaran dan capaian Rapor'], kh.map((r, i) => [i + 1, r.n, r.sasaran]), [400, 3400, W_P - 3800], { size: 18 }); p('Program pembiasaan dilaksanakan sepanjang tahun, dipantau melalui jurnal kebiasaan, dan melibatkan orang tua agar kebiasaan berlanjut di rumah.', { just: true, before: 80 }); }
+      if (kh.length) { tbl(['No', 'Program pembiasaan', 'Kebiasaan sasaran dan capaian Rapor'], kh.map((r, i) => [i + 1, r.n, r.sasaran]), [600, 3300, W_P - 3900], { size: 18 }); p('Program pembiasaan dilaksanakan sepanjang tahun, dipantau melalui jurnal kebiasaan, dan melibatkan orang tua agar kebiasaan berlanjut di rumah.', { just: true, before: 80 }); }
       else p('Program pembiasaan belum dipilih.', { it: true });
     }
 
@@ -253,7 +254,7 @@ async function laporan(S, lampiranSaja) {
   const heads = []; md.secs.forEach(s => s.b.forEach(b => { if (b.t === 'h1' || b.t === 'h2' || b.t === 'hc') { b.bm = 'bab' + heads.length; heads.push(b); } }));
   const hrun = (b, sz) => b.bm ? [new Bookmark({ id: b.bm, children: [run(b.text, { size: sz, bold: true })] })] : [run(b.text, { size: sz, bold: true })];
   const B = { style: BorderStyle.SINGLE, size: 4, color: '666666' }; const borders = { top: B, bottom: B, left: B, right: B };
-  const run = (t, o = {}) => new TextRun({ text: String(t == null ? '' : t), font: F, size: o.size || 24, bold: o.bold, italics: o.it, color: o.color, underline: o.underline ? {} : undefined });
+  const run = (t, o = {}) => new TextRun({ text: String(t == null ? '' : t), font: F, size: o.size > 24 ? o.size : 24, bold: o.bold, italics: o.it, color: o.color, underline: o.underline ? {} : undefined });
   const cell = (t, w, o = {}) => new TableCell({ borders, width: { size: Math.round(w), type: WidthType.DXA }, columnSpan: o.span, verticalAlign: VerticalAlign.TOP, shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 40, bottom: 40, left: 80, right: 80 },
     children: String(t == null ? '' : t).split('\n').map(line => new Paragraph({ children: [run(line, { size: o.size, bold: o.bold })], alignment: o.right ? AlignmentType.RIGHT : o.center ? AlignmentType.CENTER : undefined, spacing: { after: 0, line: 240 } })) });
   const C = AlignmentType.CENTER;
@@ -269,10 +270,11 @@ async function laporan(S, lampiranSaja) {
     switch (blk.t) {
       case 'cover': {
         const th = (I.tanggal ? new Date(I.tanggal + 'T00:00:00') : new Date()).getFullYear();
-        const out = [cp('LAPORAN', { size: 32, bold: true, before: 600 }), cp('PERENCANAAN BERBASIS DATA (PBD)', { size: 32, bold: true }), cp('DAN RANCANGAN ARKAS', { size: 32, bold: true }), cp(`TAHUN ANGGARAN ${I.tahun}`, { size: 28, bold: true, after: 240 }), cp(`Berdasarkan Rapor Pendidikan Tahun ${R.tahun}`, { size: 24, it: true, after: 1000 })];
-        out.push(I.logo ? new Paragraph({ alignment: C, children: [await img(I.logo, 170, 230)], spacing: { after: 1000 } }) : new Paragraph({ children: [], spacing: { before: 2400 } }));
-        out.push(cp('Disusun oleh:', { size: 24, after: 120 }), cp(nama.toUpperCase(), { size: 28, bold: true }), cp(I.npsn ? `NPSN ${I.npsn}` : '', { size: 24, after: 3600 }));
-        out.push(cp(nama.toUpperCase(), { size: 26, bold: true }), cp('DINAS PENDIDIKAN, KEPEMUDAAN DAN OLAHRAGA', { size: 26, bold: true }), cp(`KECAMATAN ${(I.kecamatan || 'Kota').toUpperCase()}, KABUPATEN ${(I.tempat || 'Kudus').toUpperCase()}`, { size: 26, bold: true }), cp(String(th), { size: 26, bold: true }));
+        const G = I.logo ? 2080 : 4100; // jarak antarblok agar sampul terisi seimbang
+        const out = [cp('LAPORAN', { size: 32, bold: true, before: 400 }), cp('PERENCANAAN BERBASIS DATA (PBD)', { size: 32, bold: true }), cp('DAN RANCANGAN ARKAS', { size: 32, bold: true }), cp(`TAHUN ANGGARAN ${I.tahun}`, { size: 32, bold: true, after: 200 }), cp(`Berdasarkan Rapor Pendidikan Tahun ${R.tahun}`, { size: 24, it: true, after: G })];
+        if (I.logo) out.push(new Paragraph({ alignment: C, children: [await img(I.logo, 170, 220)], spacing: { after: G } }));
+        out.push(cp('Disusun oleh:', { size: 24, after: 120 }), cp(nama.toUpperCase(), { size: 28, bold: true }), cp(I.npsn ? `NPSN ${I.npsn}` : ' ', { size: 24, after: G }));
+        out.push(cp(nama.toUpperCase(), { size: 28, bold: true }), cp('DINAS PENDIDIKAN, KEPEMUDAAN DAN OLAHRAGA', { size: 28, bold: true }), cp(`KECAMATAN ${(I.kecamatan || 'Kota').toUpperCase()}, KABUPATEN ${(I.tempat || 'Kudus').toUpperCase()}`, { size: 28, bold: true }), cp(String(th), { size: 28, bold: true }));
         return out;
       }
       case 'title': return [new Paragraph({ alignment: C, children: [run(blk.text, { size: blk.size, bold: !blk.plain })], spacing: { after: blk.after || 0 } })];
@@ -287,7 +289,7 @@ async function laporan(S, lampiranSaja) {
         const k = AWd / blk.w.reduce((a, b) => a + b, 0); const w = blk.w.map(x => Math.round(x * k)); const total = w.reduce((a, b) => a + b, 0); const sz = Math.max(18, blk.size || 20);
         const trs = [new TableRow({ tableHeader: true, cantSplit: true, children: blk.head.map((h, i) => cell(h, w[i], { fill: HEAD, bold: true, size: sz, center: true })) })];
         blk.rows.forEach(r => {
-          if (r.group) { trs.push(new TableRow({ cantSplit: true, children: [cell(r.group, total, { span: w.length, fill: SOFT, bold: true, size: sz })] })); return; }
+          if (r.group) { trs.push(new TableRow({ cantSplit: true, children: [cell(r.group, total, { span: w.length, fill: r.sub ? undefined : SOFT, bold: !r.sub, size: sz })] })); return; }
           const cells = r.cells || r; trs.push(new TableRow({ cantSplit: true, children: cells.map((v, i) => cell(v, w[i], { size: sz, center: blk.center, right: (blk.right || []).includes(i), bold: r.cells ? r.bold : false, fill: (r.est && blk.estCol === i) ? EST : (r.cells ? r.fill : undefined) })) }));
         });
         const tb = new Table({ width: { size: total, type: WidthType.DXA }, columnWidths: w, rows: trs });
@@ -306,7 +308,7 @@ async function laporan(S, lampiranSaja) {
     }
     return [];
   };
-  const footer = new Footer({ children: [new Paragraph({ style: 'Isi', alignment: C, children: [new TextRun({ children: [PageNumber.CURRENT], font: F, size: 22 })] })] });
+  const footer = new Footer({ children: [new Paragraph({ style: 'Isi', alignment: C, children: [new TextRun({ children: [PageNumber.CURRENT], font: F, size: 24 })] })] });
   const sections = [];
   for (const s of md.secs) {
     const ch = []; for (let i = 0; i < s.b.length; i++) ch.push(...await conv(s.b[i], s.o, i === s.b.length - 1));
@@ -351,7 +353,7 @@ function pratinjau(S, lampiranSaja) {
       case 'list': return `<${b.num ? 'ol' : 'ul'}>${b.items.map(t => `<li>${e(t)}</li>`).join('')}</${b.num ? 'ol' : 'ul'}>`;
       case 'toc': return `<h2 class="pv-h1">DAFTAR ISI</h2><div class="pv-toc">${heads.map(h => `<div class="${h.t === 'h2' ? 'l2' : 'l1'}">${e(h.text)}</div>`).join('')}</div><p class="small">Nomor halaman tampil di file Word. Jika Word bertanya “update the fields?”, klik Yes/Ya.</p>`;
       case 'tbl': { const tot = b.w.reduce((a, c) => a + c, 0);
-        return `<div class="pv-tw"><table class="pv-t" style="font-size:${Math.max(12, b.size / 2 + 3)}px"><colgroup>${b.w.map(x => `<col style="width:${(x / tot * 100).toFixed(1)}%">`).join('')}</colgroup><thead><tr>${b.head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => r.group ? `<tr class="grp"><td colspan="${b.w.length}">${e(r.group)}</td></tr>` : `<tr class="${r.bold ? 'tb' : ''}">${(r.cells || r).map((v, i) => `<td class="${(b.right || []).includes(i) ? 'r' : ''}${b.center ? ' c' : ''}${r.est && b.estCol === i ? ' est' : ''}">${br(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+        return `<div class="pv-tw"><table class="pv-t" style="font-size:${Math.max(12, b.size / 2 + 3)}px"><colgroup>${b.w.map(x => `<col style="width:${(x / tot * 100).toFixed(1)}%">`).join('')}</colgroup><thead><tr>${b.head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => r.group ? `<tr class="${r.sub ? 'sub' : 'grp'}"><td colspan="${b.w.length}">${e(r.group)}</td></tr>` : `<tr class="${r.bold ? 'tb' : ''}">${(r.cells || r).map((v, i) => `<td class="${(b.right || []).includes(i) ? 'r' : ''}${b.center ? ' c' : ''}${r.est && b.estCol === i ? ' est' : ''}">${br(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
       case 'sign': return `<div class="pv-sign"><div class="r">${tempatTgl}</div><div class="cols"><div>Mengetahui,<br>Pengawas Sekolah${ttd(I.ttdPengawas)}<b>${e(I.pengawas || '(.............................)')}</b><br>NIP ${e(I.nipPengawas)}</div><div><br>Kepala Sekolah${ttd(I.ttdKepsek)}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
       case 'signKS': return `<div class="pv-sign"><div class="cols"><div></div><div>${tempatTgl}<br>Kepala Sekolah${ttd(I.ttdKepsek)}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
     }
