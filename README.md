@@ -8,7 +8,8 @@ Alamat: https://korwilcamkota.github.io/sigap-pbd/
 - Rambu BOSP sesuai Permendikdasmen 8/2026: buku minimal 10%, sarpras maksimal 20%, honor maksimal 20% (negeri) / 40% (swasta).
 - Kode kegiatan sesuai Kode Referensi ARKAS 4; harga dan kode rekening sesuai SSH Kudus 2026.
 - LKS tidak dianggarkan. Konsumsi hanya minuman/kudapan kemasan dari SSH dengan syarat ketat: pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua (kebijakan Korwilcam Kota).
-- Unduhan: Laporan PBD (Word), RKJP dan ARKAS (Word dan Excel), File Kerja (.json).
+- Analisis Lanjutan (v1.3): profil sekolah, pemetaan 8 SNP, SWOT, rekomendasi program, program kerja kepala sekolah, 7 KAIH, SPMI, dan saran. Pilihan klik dengan kotak "Lainnya"; isian awal otomatis dari data Rapor.
+- Unduhan: Laporan PBD 10 BAB (Word, A4), RKJP dan ARKAS (Word dan Excel), File Kerja (.json). Tersedia pratinjau laporan di layar.
 
 Isi folder:
 
@@ -16,7 +17,8 @@ Isi folder:
 |---|---|
 | `index.html` | Halaman aplikasi |
 | `style.css` | Tampilan |
-| `app.js` | Langkah 1–6 dan perhitungan rambu |
+| `app.js` | Langkah 1–5 dan 7, perhitungan rambu |
+| `lanjut.js` | Langkah 6 Analisis Lanjutan (opsi, SNP, SWOT, SPMI, program kepala sekolah) |
 | `export.js` | Pembuatan file Word dan Excel |
 | `data.js` | Data acuan: kode ARKAS, rincian belanja baku, padanan kegiatan, padanan indikator |
 | `ssh.js` | SSH Kabupaten Kudus 2026 dari Manajemen Aplikasi RKAS (4.959 item barang/jasa dan modal, harga maksimal, kode rekening). Ganti file ini bila SSH tahun baru terbit. |

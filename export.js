@@ -1,103 +1,147 @@
-/* SIGAP PBD — pembuatan Laporan Word dan Excel RKJP/ARKAS */
+/* SIGAP PBD — Laporan (Word A4 dan pratinjau layar) serta Excel RKJP/ARKAS.
+   Isi laporan disusun sekali sebagai "model blok", lalu dirender ke Word atau ke HTML pratinjau. */
 (function () {
 'use strict';
-const G = () => window.SIGAP; const D = window.SIGAP_DATA;
+const G = () => window.SIGAP; const D = window.SIGAP_DATA; const LJ = () => window.SIGAP_LANJUT;
 const F = 'Arial';
-const FOLIO = { w: 12189, h: 18709 }; const M = 1134; // folio 21,5 x 33 cm, margin 2 cm
+const A4 = { w: 11906, h: 16838 }; const M = 1134; // A4 21 x 29,7 cm, margin 2 cm
+const W_P = A4.w - 2 * M, W_L = A4.h - 2 * M;
 const NAVY = '16325C', HEAD = 'DCE4F0', SOFT = 'F2F5FA', EST = 'FFF4CE';
 const tgl = s => { try { const d = s ? new Date(s + 'T00:00:00') : new Date(); return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return s || ''; } };
 const safeName = s => String(s || 'Sekolah').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, ' ');
 const RAMBU_T = { B: 'Buku', P: 'Sarpras', H: 'Honor' };
+const rpn = n => Math.round(n || 0).toLocaleString('id-ID');
+const low1 = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+const daftar = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1];
+const bul = a => a.length ? a.map(x => '• ' + x).join('\n') : '–';
 
 function dataURLtoBytes(u) { const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 function imgSize(u) { return new Promise(r => { const i = new Image(); i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => r({ w: 300, h: 100 }); i.src = u; }); }
 
-async function laporan(S, lampiranSaja) {
-  const X = window.docx; const g = G(); const I = S.identitas; const R = S.rapor;
+/* ================= MODEL LAPORAN ================= */
+function model(S, lampiranSaja) {
+  const g = G(); const I = S.identitas; const R = S.rapor;
   if (!R) throw new Error('Unggah Rapor terlebih dahulu.');
-  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, BorderStyle, PageOrientation, Footer, PageNumber, HeadingLevel, ImageRun, LevelFormat, VerticalAlign, PageBreak } = X;
-  const c = g.hitung();
-  const B = { style: BorderStyle.SINGLE, size: 4, color: '8C99AD' }; const borders = { top: B, bottom: B, left: B, right: B };
-  const run = (t, o = {}) => new TextRun({ text: String(t == null ? '' : t), font: F, size: o.size || 22, bold: o.bold, italics: o.it, color: o.color, underline: o.underline ? {} : undefined });
-  const P = (t, o = {}) => new Paragraph({ children: Array.isArray(t) ? t : [run(t, o)], alignment: o.align || (o.just ? AlignmentType.JUSTIFIED : undefined), spacing: { before: o.before || 0, after: o.after == null ? 120 : o.after, line: 288 }, keepNext: o.keepNext, numbering: o.num ? { reference: o.num, level: 0 } : undefined, indent: o.indent });
-  const H1 = t => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [run(t, { size: 26, bold: true, color: NAVY })], spacing: { before: 280, after: 120 }, keepNext: true });
-  const H2 = t => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [run(t, { size: 23, bold: true, color: NAVY })], spacing: { before: 200, after: 80 }, keepNext: true });
-  const cell = (t, w, o = {}) => new TableCell({ borders, width: { size: w, type: WidthType.DXA }, columnSpan: o.span, verticalAlign: VerticalAlign.TOP, shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 50, bottom: 50, left: 90, right: 90 },
-    children: String(t == null ? '' : t).split('\n').map(line => new Paragraph({ children: [run(line, { size: o.size || 19, bold: o.bold })], alignment: o.right ? AlignmentType.RIGHT : o.center ? AlignmentType.CENTER : undefined, spacing: { after: 0, line: 252 } })) });
-  const table = (head, rows, widths, o = {}) => {
-    const total = widths.reduce((a, b) => a + b, 0);
-    const trs = [new TableRow({ tableHeader: true, cantSplit: true, children: head.map((h, i) => cell(h, widths[i], { fill: HEAD, bold: true, size: o.size || 19 })) })];
-    rows.forEach(r => {
-      if (r.group) { trs.push(new TableRow({ cantSplit: true, children: [cell(r.group, total, { span: widths.length, fill: SOFT, bold: true, size: o.size || 19 })] })); return; }
-      const cells = r.cells || r; trs.push(new TableRow({ cantSplit: true, children: cells.map((v, i) => cell(v, widths[i], { size: o.size || 19, right: (o.right || []).includes(i), bold: r.cells ? r.bold : false, fill: (r.est && (o.estCol === i)) ? EST : (r.cells ? r.fill : undefined) })) }));
-    });
-    return new Table({ width: { size: total, type: WidthType.DXA }, columnWidths: widths, rows: trs });
-  };
-  const gap = () => P('', { after: 80 });
-  const rpn = n => Math.round(n || 0).toLocaleString('id-ID');
-  const W_P = FOLIO.w - 2 * M, W_L = FOLIO.h - 2 * M;
-  const nama = I.nama || R.nama;
-  const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(`SIGAP PBD · ${nama} · Halaman `, { size: 16, color: '666666' }), new TextRun({ children: [PageNumber.CURRENT], font: F, size: 16, color: '666666' })] })] });
-  const ind = k => g.indByKode(k) || {};
+  const lj = LJ(); if (lj) lj.ensure();
+  const c = g.hitung(); const nama = I.nama || R.nama; const ind = k => g.indByKode(k) || {};
+  const secs = []; let cur;
+  const sec = o => { cur = { o, b: [] }; secs.push(cur); };
+  const add = x => cur.b.push(x);
+  const h1 = t => add({ t: 'h1', text: t }), h2 = t => add({ t: 'h2', text: t });
+  const p = (text, o = {}) => add(Object.assign({ t: 'p', text }, o));
+  const list = (items, num) => items.length && add({ t: 'list', items, num });
+  const tbl = (head, rows, w, o = {}) => add(Object.assign({ t: 'tbl', head, rows, w }, o));
+  const pg = c.pagu;
 
-  /* ---- bagian potret ---- */
-  const A = [];
-  A.push(P(lampiranSaja ? 'LAMPIRAN' : 'LAPORAN', { size: 24, bold: true, align: AlignmentType.CENTER, after: 0 }));
-  A.push(P(lampiranSaja ? 'RENCANA KERJA JANGKA PENDEK (RKJP) DAN RANCANGAN ARKAS' : 'PERENCANAAN BERBASIS DATA (PBD) DAN RANCANGAN ARKAS', { size: 26, bold: true, align: AlignmentType.CENTER, color: NAVY, after: 0 }));
-  A.push(P(`${nama.toUpperCase()} · TAHUN ANGGARAN ${I.tahun}`, { size: 24, bold: true, align: AlignmentType.CENTER, after: 60 }));
-  A.push(P(`Berdasarkan Rapor Pendidikan Tahun ${R.tahun}`, { align: AlignmentType.CENTER, after: 240, color: '444444' }));
-  const idRows = [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Status', I.status === 'swasta' ? 'Swasta' : 'Negeri'], ['Jumlah murid / rombel', `${I.murid || '–'} murid / ${I.rombel || '–'} rombel`], ['Pagu BOSP Reguler', c.pagu ? 'Rp' + rpn(c.pagu) : '–'], ['Kepala sekolah', `${I.kepsek || '–'}${I.nipKepsek ? ' (NIP ' + I.nipKepsek + ')' : ''}`], ['Pengawas sekolah', `${I.pengawas || '–'}${I.nipPengawas ? ' (NIP ' + I.nipPengawas + ')' : ''}`], ['Sumber data', `${R.file}${R.diperbarui ? ' · ' + R.diperbarui : ''}`]];
-  A.push(table(['Identitas', 'Keterangan'], idRows, [3000, W_P - 3000], { size: 20 }));
+  sec('P');
+  add({ t: 'title', text: lampiranSaja ? 'LAMPIRAN' : 'LAPORAN', size: 24 });
+  add({ t: 'title', text: lampiranSaja ? 'RENCANA KERJA JANGKA PENDEK (RKJP) DAN RANCANGAN ARKAS' : 'PERENCANAAN BERBASIS DATA (PBD) DAN RANCANGAN ARKAS', size: 26, color: NAVY });
+  add({ t: 'title', text: `${nama.toUpperCase()} · TAHUN ANGGARAN ${I.tahun}`, size: 24 });
+  add({ t: 'title', text: `Berdasarkan Rapor Pendidikan Tahun ${R.tahun}`, size: 22, plain: true, after: 240 });
+  tbl(['Identitas', 'Keterangan'], [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Status', I.status === 'swasta' ? 'Swasta' : 'Negeri'], ['Jumlah murid / rombel', `${I.murid || '–'} murid / ${I.rombel || '–'} rombel`], ['Pagu BOSP Reguler', pg ? 'Rp' + rpn(pg) : '–'], ['Kepala sekolah', `${I.kepsek || '–'}${I.nipKepsek ? ' (NIP ' + I.nipKepsek + ')' : ''}`], ['Pengawas sekolah', `${I.pengawas || '–'}${I.nipPengawas ? ' (NIP ' + I.nipPengawas + ')' : ''}`], ['Sumber data', `${R.file}${R.diperbarui ? ' · ' + R.diperbarui : ''}`]], [2900, W_P - 2900], { size: 20 });
 
+  const rk = g.ringkas();
   if (!lampiranSaja) {
-    A.push(H1('BAB 1 PENDAHULUAN'));
-    A.push(P(`Perencanaan Berbasis Data (PBD) adalah proses menyusun rencana perbaikan layanan pendidikan berdasarkan data Rapor Pendidikan dan data lain yang dikumpulkan sekolah. Laporan ini disusun mengikuti siklus identifikasi, refleksi, dan benahi, kemudian dituangkan dalam Rencana Kerja Jangka Pendek (RKJP) dan rancangan Rencana Kegiatan dan Anggaran Sekolah (ARKAS) Tahun Anggaran ${I.tahun}.`, { just: true }));
-    A.push(P('Penganggaran mengacu pada Permendikdasmen Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana BOSP: penyediaan buku paling sedikit 10%, pemeliharaan sarana dan prasarana paling banyak 20%, dan pembayaran honor paling banyak 20% (negeri) atau 40% (swasta) dari alokasi BOS Reguler. Kode kegiatan mengacu pada Kode Referensi Kegiatan ARKAS 4.', { just: true }));
+    /* BAB 1 */
+    h1('BAB 1 PENDAHULUAN');
+    h2('1.1 Latar belakang');
+    p(`Perencanaan Berbasis Data (PBD) adalah proses menyusun rencana perbaikan layanan pendidikan berdasarkan data Rapor Pendidikan dan data lain yang dikumpulkan sekolah. Laporan ini disusun mengikuti siklus identifikasi, refleksi, dan benahi, kemudian dituangkan dalam Rencana Kerja Jangka Pendek (RKJP) dan rancangan Rencana Kegiatan dan Anggaran Sekolah (ARKAS) Tahun Anggaran ${I.tahun}.`, { just: true });
+    p(`Rapor Pendidikan ${R.tahun} ${nama} memuat ${g.indSD().length} indikator jenjang SD: ${rk.Baik} berkategori Baik, ${rk.Sedang} Sedang, ${rk.Kurang} Kurang, dan ${rk['Tidak tersedia']} tidak tersedia. Data ini menjadi dasar penetapan ${S.pilihan.length} indikator prioritas yang dibenahi pada tahun anggaran ${I.tahun}.`, { just: true });
+    h2('1.2 Tujuan');
+    list([`Memetakan capaian mutu sekolah berdasarkan Rapor Pendidikan ${R.tahun} dan kondisi nyata sekolah.`, 'Mengidentifikasi masalah prioritas beserta akar masalahnya.', `Menyusun RKJP dan rancangan ARKAS Tahun Anggaran ${I.tahun} yang selaras dengan prioritas perbaikan.`, 'Menjadi dasar pemantauan dan evaluasi peningkatan mutu melalui siklus Sistem Penjaminan Mutu Internal (SPMI).'], true);
+    h2('1.3 Dasar hukum');
+    list(['Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional.', 'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 4 Tahun 2022.', 'Permendikbud Nomor 28 Tahun 2016 tentang Sistem Penjaminan Mutu Pendidikan Dasar dan Menengah.', 'Permendikbudristek Nomor 9 Tahun 2022 tentang Evaluasi Sistem Pendidikan oleh Pemerintah Pusat dan Pemerintah Daerah.', 'Permendikdasmen Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan.', 'Kode Referensi Kegiatan ARKAS 4 dan Standar Satuan Harga (SSH) Kabupaten Kudus Tahun 2026.'], true);
 
-    A.push(H1('BAB 2 RINGKASAN CAPAIAN RAPOR PENDIDIKAN'));
-    const rk = g.ringkas();
-    A.push(P(`Dari ${g.indSD().length} indikator jenjang SD, ${rk.Baik} berkategori Baik, ${rk.Sedang} Sedang, ${rk.Kurang} Kurang, dan ${rk['Tidak tersedia']} tidak tersedia. Sebanyak ${rk.naik} indikator mengalami kenaikan skor dan ${rk.turun} indikator mengalami penurunan dibanding tahun 2025.`, { just: true }));
+    /* BAB 2 */
+    h1('BAB 2 PROFIL SEKOLAH');
+    const L = S.lanjut || {}; const pr = L.profil || {}; const ll = k => lj ? lj.lainList(k) : [];
+    let t = `${nama} adalah sekolah dasar ${I.status === 'swasta' ? 'swasta' : 'negeri'}${I.npsn ? ' dengan NPSN ' + I.npsn : ''}${I.murid ? `, melayani ${I.murid} murid${I.rombel ? ' dalam ' + I.rombel + ' rombongan belajar' : ''}` : ''}.`;
+    const lingk = (pr.lingk || []).concat(ll('lingk')); if (lingk.length) t += ` Sekolah berada di lingkungan ${daftar(lingk.map(low1))}.`;
+    const ortu = [pr.ortu].filter(Boolean).concat(ll('ortu'));
+    if (ortu.length) t += ortu[0] === 'Campuran' ? ' Pekerjaan orang tua murid beragam.' : ` Sebagian besar orang tua murid bekerja sebagai ${daftar(ortu.map(low1))}.`;
+    p(t, { just: true });
+    const ung = (pr.unggul || []).concat(ll('unggul')), fas = (pr.fasilitas || []).concat(ll('fasilitas'));
+    if (ung.length) p(`Keunggulan dan program unggulan sekolah: ${daftar(ung.map(low1))}.`, { just: true });
+    if (fas.length) p(`Fasilitas pendukung yang dimiliki: ${daftar(fas.map(low1))}.`, { just: true });
+    if (!lingk.length && !ortu.length && !ung.length && !fas.length) p('Data lingkungan, keunggulan, dan fasilitas belum diisi sekolah pada Langkah Analisis Lanjutan.', { it: true });
+    p('Gambaran umum capaian Rapor Pendidikan:', { keepNext: true, after: 60 });
+    tbl(['Baik', 'Sedang', 'Kurang', 'Tidak tersedia', 'Skor naik', 'Skor turun'], [[rk.Baik, rk.Sedang, rk.Kurang, rk['Tidak tersedia'], rk.naik, rk.turun]], Array(6).fill(Math.floor(W_P / 6)), { size: 20, center: true });
+
+    /* BAB 3 */
+    h1('BAB 3 ANALISIS RAPOR PENDIDIKAN');
     const utama = g.indSD().filter(i => i.kode.split('.').length === 2);
-    A.push(H2('2.1 Indikator utama'));
-    A.push(table(['Kode', 'Indikator', 'Capaian', 'Skor 2026', 'Perubahan'], utama.map(i => [i.kode, i.nama, i.kategori || '–', i.skor == null ? 'Tidak tersedia' : i.skorT, i.perubahan || '–']), [900, 4300, 1300, 1300, W_P - 7800], { size: 18 }));
+    h2('3.1 Indikator utama');
+    tbl(['Kode', 'Indikator', 'Capaian', `Skor ${R.tahun}`, 'Perubahan'], utama.map(i => [i.kode, i.nama, i.kategori || '–', i.skor == null ? 'Tidak tersedia' : i.skorT, i.perubahan || '–']), [800, 4200, 1300, 1400, W_P - 7700], { size: 18 });
     const lit = ind('A.1'), nm = ind('A.2');
-    const prop = i => (i.proporsi || []).map(p => `${p.cap.toLowerCase()} kompetensi minimum ${p.skor}`).join(', ');
+    const prop = i => (i.proporsi || []).map(x => `${x.cap.toLowerCase()} kompetensi minimum ${x.skor}`).join(', ');
     if (lit.kode || nm.kode) {
-      A.push(H2('2.2 Literasi dan numerasi'));
-      if (lit.kode) A.push(P(`Kemampuan literasi berkategori ${lit.kategori || '–'} (${lit.skorT}, ${lit.perubahan || 'tanpa data perubahan'}).${prop(lit) ? ' Sebaran murid: ' + prop(lit) + '.' : ''}`, { just: true }));
-      if (nm.kode) A.push(P(`Kemampuan numerasi berkategori ${nm.kategori || '–'} (${nm.skorT}, ${nm.perubahan || 'tanpa data perubahan'}).${prop(nm) ? ' Sebaran murid: ' + prop(nm) + '.' : ''}`, { just: true }));
+      h2('3.2 Literasi dan numerasi');
+      const sub = k => g.indSD().filter(i => i.kode.startsWith(k + '.') && i.skor != null);
+      const ext = k => { const s = sub(k); if (!s.length) return ''; const lo = s.slice().sort((a, b) => a.skor - b.skor)[0], up = s.filter(i => (i.delta || 0) <= -3).sort((a, b) => a.delta - b.delta)[0]; return ` Kompetensi terendah pada ${lo.nama.toLowerCase()} (${lo.skorT})${up ? `; penurunan terbesar pada ${up.nama.toLowerCase()} (turun ${Math.abs(up.delta).toLocaleString('id-ID')})` : ''}.`; };
+      if (lit.kode) p(`Kemampuan literasi berkategori ${lit.kategori || '–'} (${lit.skorT}, ${lit.perubahan || 'tanpa data perubahan'}).${prop(lit) ? ' Sebaran murid: ' + prop(lit) + '.' : ''}${ext('A.1')}`, { just: true });
+      if (nm.kode) p(`Kemampuan numerasi berkategori ${nm.kategori || '–'} (${nm.skorT}, ${nm.perubahan || 'tanpa data perubahan'}).${prop(nm) ? ' Sebaran murid: ' + prop(nm) + '.' : ''}${ext('A.2')}`, { just: true });
     }
     const kaih = g.indSD().filter(i => /^D\.19(\.|$)/.test(i.kode));
     if (kaih.length) {
-      A.push(H2('2.3 Tujuh Kebiasaan Anak Indonesia Hebat (D.19)'));
-      A.push(table(['Kode', 'Kebiasaan', 'Capaian', 'Skor'], kaih.map(i => [i.kode, i.nama, i.kategori || '–', i.skorT]), [1100, 4400, 1600, W_P - 7100], { size: 18 }));
-      const low = kaih.filter(i => i.kode !== 'D.19' && i.kategori === 'Kurang').map(i => i.nama);
-      if (low.length) A.push(P(`Kebiasaan yang masih berkategori Kurang: ${low.join(', ')}. Pembiasaan ini perlu dikuatkan melalui program sekolah dan pelibatan orang tua.`, { just: true, before: 80 }));
+      h2('3.3 Tujuh Kebiasaan Anak Indonesia Hebat (D.19)');
+      tbl(['Kode', 'Kebiasaan', 'Capaian', 'Skor'], kaih.map(i => [i.kode, i.nama, i.kategori || '–', i.skorT]), [1100, 4300, 1700, W_P - 7100], { size: 18 });
+      const lw = kaih.filter(i => i.kode !== 'D.19' && i.kategori === 'Kurang').map(i => i.nama.toLowerCase());
+      if (lw.length) p(`Kebiasaan yang masih berkategori Kurang: ${daftar(lw)}. Pembiasaan ini dikuatkan melalui program sekolah dan pelibatan orang tua (lihat BAB 9).`, { just: true, before: 80 });
+    }
+    if (lj) {
+      h2('3.4 Pemetaan pada 8 Standar Nasional Pendidikan');
+      const sn = lj.snpRingkas();
+      tbl(['No', 'Standar', 'Indikator Rapor', 'Status', 'Kondisi nyata'], sn.map(s => [s.idx + 1, s.n.replace('Standar ', ''), s.utama.map(i => `${i.kode} ${i.nama}: ${i.kategori || '–'}`).join('\n') || '–', s.status, s.kondisi]), [450, 1900, 4300, 1450, W_P - 8100], { size: 18 });
+      sn.forEach(s => p([{ text: `${s.idx + 1}. ${s.n}. `, bold: true }, { text: s.teks }], { just: true, before: 60 }));
     }
     const so = g.sorotan();
     if (so.length) {
-      A.push(H2('2.4 Indikator yang perlu perhatian di luar rekomendasi'));
-      A.push(P('Indikator berikut berkategori Kurang atau turun 10 poin atau lebih, tetapi tidak tercantum dalam Rekomendasi Prioritas Kemendikdasmen:', { just: true }));
-      A.push(table(['Kode', 'Indikator', 'Capaian', 'Skor', 'Perubahan'], so.map(i => [i.kode, i.nama, i.kategori || '–', i.skorT, i.perubahan || '–']), [1000, 4300, 1200, 1300, W_P - 7800], { size: 18 }));
+      h2(lj ? '3.5 Indikator yang perlu perhatian di luar rekomendasi' : '3.4 Indikator yang perlu perhatian di luar rekomendasi');
+      p('Indikator berikut berkategori Kurang atau turun 10 poin atau lebih, tetapi tidak tercantum dalam Rekomendasi Prioritas Kemendikdasmen:', { just: true });
+      tbl(['Kode', 'Indikator', 'Capaian', 'Skor', 'Perubahan'], so.map(i => [i.kode, i.nama, i.kategori || '–', i.skorT, i.perubahan || '–']), [1000, 4200, 1200, 1300, W_P - 7700], { size: 18 });
     }
 
-    A.push(H1('BAB 3 PRIORITAS PERBAIKAN DAN AKAR MASALAH'));
-    A.push(P(`Sekolah menetapkan ${S.pilihan.length} indikator sebagai prioritas perbaikan:`, { keepNext: true }));
-    A.push(table(['No', 'Indikator prioritas', 'Akar masalah', 'Refleksi dan bukti sekolah', 'Alasan dipilih'], S.pilihan.map((p, i) => { const x = ind(p.kode); return [i + 1, `${p.kode} ${x.nama || ''}\n${x.kategori || ''} ${x.skorT || ''}`, p.akar.map(a => a.label).join('\n') || '–', g.istilah(p.refleksi) || '–', g.alasanPilih(p) || '–']; }), [500, 2300, 2500, 2600, W_P - 7900], { size: 18 }));
+    /* BAB 4 */
+    h1('BAB 4 IDENTIFIKASI MASALAH DAN AKAR MASALAH');
+    p(`Identifikasi masalah dilakukan dengan membaca Rekomendasi Prioritas Rapor Pendidikan, indikator berkategori Kurang atau menurun tajam, serta refleksi warga sekolah. Akar masalah ditelusuri hingga indikator turunan yang menjadi penyebab langsung.`, { just: true });
+    tbl(['No', 'Indikator masalah', 'Akar masalah', 'Refleksi dan bukti sekolah'], S.pilihan.map((q, i) => { const x = ind(q.kode); return [i + 1, `${q.kode} ${x.nama || ''}\n${x.kategori || ''} ${x.skorT || ''}${x.delta ? '\n' + x.perubahan : ''}`, bul(q.akar.map(a => a.label)), g.istilah(q.refleksi) || '–']; }), [450, 2500, 3600, W_P - 6550], { size: 18 });
+
+    /* BAB 5 */
+    h1('BAB 5 PRIORITAS DAN ANALISIS SWOT');
+    h2('5.1 Penetapan prioritas');
+    p(`Sekolah menetapkan ${S.pilihan.length} indikator sebagai prioritas perbaikan dengan pertimbangan berikut:`, { keepNext: true });
+    tbl(['No', 'Indikator prioritas', 'Capaian', 'Alasan dipilih'], S.pilihan.map((q, i) => { const x = ind(q.kode); return [i + 1, `${q.kode} ${x.nama || ''}`, `${x.kategori || '–'} ${x.skorT || ''}`, g.alasanPilih(q) || '–']; }), [450, 3600, 1700, W_P - 5750], { size: 18 });
+    if (lj) {
+      h2('5.2 Matriks SWOT');
+      const sS = lj.swotTeks('S'), sW = lj.swotTeks('W'), sO = lj.swotTeks('O'), sT = lj.swotTeks('T');
+      p('Kekuatan dan kelemahan disusun dari indikator Rapor Pendidikan (kategori dan perubahan skor) serta penilaian sekolah; peluang dan ancaman ditetapkan sekolah.', { just: true, it: true });
+      tbl(['Kekuatan (Strengths)', 'Kelemahan (Weaknesses)'], [[bul(sS), bul(sW)]], [W_P / 2, W_P / 2], { size: 18 });
+      add({ t: 'gap' });
+      tbl(['Peluang (Opportunities)', 'Ancaman (Threats)'], [[bul(sO), bul(sT)]], [W_P / 2, W_P / 2], { size: 18 });
+      h2('5.3 Strategi');
+      const st = lj.strategi();
+      tbl(['Strategi', 'Uraian'], [['SO (kekuatan–peluang)', bul(st.SO)], ['WO (kelemahan–peluang)', bul(st.WO)], ['ST (kekuatan–ancaman)', bul(st.ST)], ['WT (kelemahan–ancaman)', bul(st.WT)]], [2300, W_P - 2300], { size: 18 });
+    }
+
+    /* BAB 6 */
+    h1('BAB 6 REKOMENDASI PROGRAM');
+    p('Setiap indikator prioritas dijabarkan menjadi program/kegiatan benahi dengan target dan alat ukur keberhasilan. Rincian pelaksanaan tercantum pada RKJP (BAB 7) dan pembiayaannya pada rancangan ARKAS (BAB 8).', { just: true });
+    if (lj) tbl(['No', 'Prioritas', 'Program/kegiatan benahi', 'Target', 'Alat ukur', 'Penanggung jawab / waktu'], lj.rekRows().map((r, i) => [i + 1, `${r.p.kode} ${r.x.nama || ''}`, bul(r.keg), bul(r.target), bul(r.ukur), [r.pj, r.waktu].filter(Boolean).join('\n') || '–']), [400, 1700, 2900, 1650, 1650, W_P - 8300], { size: 17 });
   }
 
-  /* ---- bagian lanskap: RKJP & ARKAS ---- */
-  const L = [];
-  L.push(H1(lampiranSaja ? 'A. RENCANA KERJA JANGKA PENDEK (RKJP)' : 'BAB 4 RENCANA KERJA JANGKA PENDEK (RKJP)'));
+  /* RKJP & ARKAS (lanskap) */
+  sec('L');
+  h1(lampiranSaja ? 'A. RENCANA KERJA JANGKA PENDEK (RKJP)' : 'BAB 7 RENCANA KERJA JANGKA PENDEK (RKJP)');
   const rkjpRows = []; let no = 0;
-  S.pilihan.forEach(p => {
-    const x = ind(p.kode); rkjpRows.push({ group: `${p.kode} ${x.nama || ''} (${x.kategori || ''} ${x.skorT || ''})` });
-    S.kegiatan.filter(k => k.pilihanId === p.id).forEach(k => { const ak = p.akar.find(a => a.id === k.akarId); rkjpRows.push([++no, ak ? ak.label : p.akar.map(a => a.label).join('; '), g.istilah(k.nama), g.istilah(k.implementasi) || '–', k.biaya ? 'Ya' : 'Tidak', g.ASPEK[k.aspek] || '', k.pj || '–', k.waktu || '–']); });
+  S.pilihan.forEach(q => {
+    const x = ind(q.kode); rkjpRows.push({ group: `${q.kode} ${x.nama || ''} (${x.kategori || ''} ${x.skorT || ''})` });
+    S.kegiatan.filter(k => k.pilihanId === q.id).forEach(k => { const ak = q.akar.find(a => a.id === k.akarId); rkjpRows.push([++no, ak ? ak.label : q.akar.map(a => a.label).join('; '), g.istilah(k.nama), g.istilah(k.implementasi) || '–', k.biaya ? 'Ya' : 'Tidak', g.ASPEK[k.aspek] || '', k.pj || '–', k.waktu || '–']); });
   });
-  L.push(table(['No', 'Akar masalah', 'Kegiatan benahi', 'Penjelasan implementasi', 'Biaya?', 'Aspek perencanaan', 'Penanggung jawab', 'Waktu'], rkjpRows, [500, 2600, 3300, 3900, 800, 1900, 1700, W_L - 14700], { size: 18 }));
+  tbl(['No', 'Akar masalah', 'Kegiatan benahi', 'Penjelasan implementasi', 'Biaya?', 'Aspek perencanaan', 'Penanggung jawab', 'Waktu'], rkjpRows, [480, 2300, 2900, 3400, 700, 1600, 1500, W_L - 12880], { size: 17 });
 
-  L.push(H1(lampiranSaja ? 'B. RANCANGAN ARKAS' : 'BAB 5 RANCANGAN ARKAS'));
-  L.push(P('Urutan kolom mengikuti isian Kertas Kerja ARKAS 4. Uraian, satuan, harga maksimal, dan kode rekening mengacu pada SSH Kabupaten Kudus 2026 (Manajemen Aplikasi RKAS). Baris berlatar kuning perlu diperiksa: harga perkiraan atau melebihi batas SSH.', { size: 20, it: true }));
+  h1(lampiranSaja ? 'B. RANCANGAN ARKAS' : 'BAB 8 RANCANGAN ARKAS');
+  if (!lampiranSaja) h2('8.1 Rincian kegiatan dan anggaran');
+  p('Urutan kolom mengikuti isian Kertas Kerja ARKAS 4. Uraian, satuan, harga maksimal, dan kode rekening mengacu pada SSH Kabupaten Kudus 2026. Baris berlatar kuning perlu diperiksa: harga perkiraan atau melebihi batas SSH.', { size: 19, it: true });
   const aRows = []; no = 0;
   [1, 2, 3].forEach(asp => {
     const ks = S.kegiatan.filter(k => k.biaya && (k.aspek || 1) === asp); const rows = S.arkas.filter(a => ks.some(k => k.id === a.kegiatanId));
@@ -107,58 +151,154 @@ async function laporan(S, lampiranSaja) {
     aRows.push({ cells: ['', 'Subtotal ' + g.ASPEK[asp], '', '', '', '', '', '', '', rpn(sub), ''], bold: true, fill: SOFT });
   });
   aRows.push({ cells: ['', 'TOTAL KEGIATAN BENAHI', '', '', '', '', '', '', '', rpn(c.total), ''], bold: true, fill: HEAD });
-  L.push(table(['No', 'Kegiatan benahi', 'Kode', 'Kegiatan ARKAS', 'Uraian', 'Bulan', 'Jml', 'Satuan', 'Harga satuan (Rp)', 'Total (Rp)', 'Jenis belanja / rekening'], aRows, [450, 2400, 1000, 2400, 2700, 1050, 550, 950, 1250, 1350, W_L - 14100], { size: 17, right: [6, 8, 9], estCol: 8 }));
+  tbl(['No', 'Kegiatan benahi', 'Kode', 'Kegiatan ARKAS', 'Uraian', 'Bulan', 'Jml', 'Satuan', 'Harga satuan (Rp)', 'Total (Rp)', 'Jenis belanja / rekening'], aRows, [420, 2000, 900, 2100, 2400, 900, 500, 800, 1150, 1250, W_L - 12420], { size: 16, right: [6, 8, 9], estCol: 8 });
 
-  /* ---- bagian potret penutup ---- */
-  const Z = [];
-  Z.push(H1(lampiranSaja ? 'C. PEMENUHAN RAMBU BOSP' : 'BAB 6 PEMENUHAN RAMBU BOSP'));
-  const pg = c.pagu; const pp = v => pg ? g.fmtPct(g.pct(v, pg)) : '–';
-  const st = (ok, t) => ok ? 'Sesuai' : t;
-  Z.push(table(['Aturan', 'Batas', 'Rencana dari kegiatan benahi', 'Persentase', 'Keterangan'], [
+  /* penutup (potret) */
+  sec('P');
+  h1(lampiranSaja ? 'C. PEMENUHAN RAMBU BOSP' : '8.2 Pemenuhan rambu BOSP');
+  const pp = v => pg ? g.fmtPct(g.pct(v, pg)) : '–'; const st = (ok, t) => ok ? 'Sesuai' : t;
+  tbl(['Aturan', 'Batas', 'Rencana dari kegiatan benahi', 'Persentase', 'Keterangan'], [
     ['Penyediaan buku', 'Minimal 10%', 'Rp' + rpn(c.B), pp(c.B), !pg ? '–' : c.B >= .1 * pg ? 'Sudah memenuhi' : 'Kurang Rp' + rpn(.1 * pg - c.B) + ', dipenuhi dari belanja buku rutin'],
     ['Pemeliharaan sarpras', 'Maksimal 20%', 'Rp' + rpn(c.P), pp(c.P), !pg ? '–' : st(c.P <= .2 * pg, 'Melebihi batas') + '; sisa ruang Rp' + rpn(Math.max(0, .2 * pg - c.P))],
     ['Pembayaran honor', `Maksimal ${c.honorMax * 100}%`, 'Rp' + rpn(c.H), pp(c.H), !pg ? '–' : st(c.H <= c.honorMax * pg, 'Melebihi batas') + '; sisa ruang Rp' + rpn(Math.max(0, c.honorMax * pg - c.H))],
     ...(c.konsumsi ? [['Konsumsi (syarat ketat)', 'Tanpa batas %', 'Rp' + rpn(c.konsumsiRp), pp(c.konsumsiRp), (c.konsumsiBelum ? c.konsumsiBelum + ' baris belum memenuhi syarat' : 'Semua baris memenuhi syarat') + '; hanya pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua']] : []),
     ['Total kegiatan benahi', 'Pagu Rp' + (pg ? rpn(pg) : '–'), 'Rp' + rpn(c.total), pp(c.total), pg ? 'Sisa Rp' + rpn(pg - c.total) + ' untuk belanja operasional rutin' : '–']
-  ], [2200, 1500, 2100, 1300, W_P - 7100], { size: 18 }));
-  Z.push(gap());
-  Z.push(P(`Rencana per tahap penyaluran: Januari–Juni Rp${rpn(c.sem1)} dan Juli–Desember Rp${rpn(c.sem2)}. Penyaluran tahap 2 mensyaratkan dana tahap 1 telah digunakan paling sedikit 50%.`, { just: true }));
-  if (S.arkas.some(a => g.rambuKode(a.kode) === 'H')) { const h = S.honorCek; Z.push(P(`Syarat penerima honor (Pasal 43): bukan ASN ${h.asn ? '✓' : '–'}, tercatat di Dapodik ${h.dapodik ? '✓' : '–'}, memiliki NUPTK ${h.nuptk ? '✓' : '–'}, belum menerima tunjangan profesi ${h.tpg ? '✓' : '–'}.`, { just: true })); }
+  ], [2100, 1500, 2000, 1250, W_P - 6850], { size: 18 });
+  add({ t: 'gap' });
+  p(`Rencana per tahap penyaluran: Januari–Juni Rp${rpn(c.sem1)} dan Juli–Desember Rp${rpn(c.sem2)}. Penyaluran tahap 2 mensyaratkan dana tahap 1 telah digunakan paling sedikit 50%.`, { just: true });
+  if (S.arkas.some(a => g.rambuKode(a.kode) === 'H')) { const h = S.honorCek; p(`Syarat penerima honor (Pasal 43): bukan ASN ${h.asn ? '✓' : '–'}, tercatat di Dapodik ${h.dapodik ? '✓' : '–'}, memiliki NUPTK ${h.nuptk ? '✓' : '–'}, belum menerima tunjangan profesi ${h.tpg ? '✓' : '–'}.`, { just: true }); }
 
   if (!lampiranSaja) {
-    Z.push(H1('BAB 7 KESIMPULAN DAN TINDAK LANJUT'));
+    /* BAB 9 */
+    h1('BAB 9 PROGRAM KERJA KEPALA SEKOLAH');
+    if (lj) {
+      const kr = lj.kepsekRows();
+      h2('9.1 Program prioritas kepala sekolah');
+      if (kr.length) { p(`Kepala sekolah menetapkan ${kr.length} program kerja yang mengawal pelaksanaan rencana peningkatan mutu:`, { keepNext: true }); tbl(['No', 'Program', 'Indikator acuan', 'Kegiatan RKJP terkait', 'Waktu'], kr.map((r, i) => [i + 1, r.n, r.ind.join('\n') || '–', bul(r.keg.slice(0, 4)), r.waktu]), [400, 2100, 2600, W_P - 6500, 1400], { size: 17 }); }
+      else p('Program kerja kepala sekolah belum dipilih.', { it: true });
+      const kh = lj.kaihRows();
+      h2('9.2 Program pembiasaan 7 Kebiasaan Anak Indonesia Hebat');
+      if (kh.length) { tbl(['No', 'Program pembiasaan', 'Kebiasaan sasaran dan capaian Rapor'], kh.map((r, i) => [i + 1, r.n, r.sasaran]), [400, 3400, W_P - 3800], { size: 18 }); p('Program pembiasaan dilaksanakan sepanjang tahun, dipantau melalui jurnal kebiasaan, dan melibatkan orang tua agar kebiasaan berlanjut di rumah.', { just: true, before: 80 }); }
+      else p('Program pembiasaan belum dipilih.', { it: true });
+    }
+
+    /* BAB 10 */
+    h1('BAB 10 KESIMPULAN, EVALUASI, SARAN, DAN TINDAK LANJUT');
+    h2('10.1 Kesimpulan');
     const nBiaya = S.kegiatan.filter(k => k.biaya).length;
-    Z.push(P(`Berdasarkan Rapor Pendidikan ${R.tahun}, ${nama} menetapkan ${S.pilihan.length} indikator prioritas (${S.pilihan.map(p => p.kode).join(', ')}) dengan ${S.kegiatan.length} kegiatan benahi, ${nBiaya} di antaranya membutuhkan biaya sebesar Rp${rpn(c.total)}${pg ? ' (' + g.fmtPct(g.pct(c.total, pg)) + ' dari pagu BOSP)' : ''}. Rencana ini mencakup aspek pembelajaran (Rp${rpn(c.perAspek[1])}), pengembangan kompetensi PTK (Rp${rpn(c.perAspek[2])}), dan pengelolaan sumber daya (Rp${rpn(c.perAspek[3])}).`, { just: true }));
-    Z.push(P('Langkah tindak lanjut sekolah:', { bold: true, keepNext: true, after: 60 }));
-    ['Menyosialisasikan hasil PBD, RKJP, dan rancangan anggaran kepada guru, tenaga kependidikan, dan komite sekolah dalam rapat penyusunan RKAS.',
-     'Menyesuaikan harga satuan dengan Standar Satuan Harga Kabupaten Kudus dan melengkapi belanja operasional rutin hingga seluruh pagu teranggarkan.',
-     'Bendahara menginput kegiatan ke Kertas Kerja ARKAS 4 sesuai kode referensi, rekening belanja, dan bulan pelaksanaan.',
-     'Kepala sekolah memantau pelaksanaan kegiatan benahi melalui observasi kelas, refleksi guru, dan bukti hasil belajar murid.',
-     'Pengawas sekolah melakukan pemantauan, penilaian, dan pembinaan (3P) atas pelaksanaan rencana.',
-     'Mengevaluasi dampak kegiatan dengan membandingkan capaian pada Rapor Pendidikan tahun berikutnya.'].forEach(t => Z.push(P(t, { num: 'n', after: 60 })));
-    if ((S.catatanAI || '').trim()) { Z.push(H2('Catatan analisis tambahan')); g.istilah(S.catatanAI).split(/\n+/).filter(Boolean).forEach(t => Z.push(P(t, { just: true }))); }
+    p(`Berdasarkan Rapor Pendidikan ${R.tahun}, ${nama} menetapkan ${S.pilihan.length} indikator prioritas (${S.pilihan.map(q => q.kode).join(', ')}) dengan ${S.kegiatan.length} kegiatan benahi, ${nBiaya} di antaranya membutuhkan biaya sebesar Rp${rpn(c.total)}${pg ? ' (' + g.fmtPct(g.pct(c.total, pg)) + ' dari pagu BOSP)' : ''}. Rencana ini mencakup aspek pembelajaran (Rp${rpn(c.perAspek[1])}), pengembangan kompetensi PTK (Rp${rpn(c.perAspek[2])}), dan pengelolaan sumber daya (Rp${rpn(c.perAspek[3])}).`, { just: true });
+    if (lj) {
+      const sn = lj.snpRingkas(); const hit = {}; sn.forEach(s => { hit[s.status] = (hit[s.status] || []).concat(s.n.replace('Standar ', '')); });
+      const part = ['Baik', 'Perlu penguatan', 'Perlu perbaikan', 'Data tidak tersedia'].filter(k => hit[k]).map(k => `${k.toLowerCase()}: ${hit[k].length} standar (${hit[k].join(', ')})`);
+      p(`Pemetaan pada delapan Standar Nasional Pendidikan menunjukkan status ${part.join('; ')}.`, { just: true });
+    }
+    h2('10.2 Evaluasi dan Sistem Penjaminan Mutu Internal (SPMI)');
+    if (lj) {
+      const sp = (S.lanjut || {}).spmi || {}; const O = lj.OPSI.spmi;
+      tbl(['Langkah SPMI', 'Status', 'Bukti'], O.map((s, i) => s.auto ? [`${i + 1}. ${s.n}`, 'Sudah', s.auto.replace(/^Sudah: /, '')] : [`${i + 1}. ${s.n}`, sp['s' + s.key] || 'Belum diisi', bul((sp['b' + s.key] || []).concat(lj.lainList('spmiB' + s.key)))]), [3300, 1500, W_P - 4800], { size: 18 });
+      const tp = sp.tpmps;
+      p(tp === 'Sudah ada SK dan aktif' ? 'Sekolah telah memiliki TPMPS yang ditetapkan dengan SK dan aktif menjalankan siklus penjaminan mutu.' : tp === 'Ada SK tetapi belum aktif' ? 'Sekolah telah memiliki SK TPMPS, tetapi tim belum aktif; tim perlu diaktifkan untuk mengawal pelaksanaan rencana ini.' : tp === 'Belum ada' ? 'Sekolah belum membentuk TPMPS; pembentukan tim menjadi langkah awal tindak lanjut.' : 'Status TPMPS belum diisi sekolah.', { just: true, before: 80 });
+    }
+    p('Evaluasi dilakukan setiap akhir semester dengan alat ukur yang ditetapkan pada BAB 6. Hasil evaluasi dibahas bersama guru dan komite untuk menyesuaikan kegiatan pada semester berikutnya, dan dampaknya dibandingkan dengan capaian Rapor Pendidikan tahun berikutnya.', { just: true });
+    h2('10.3 Saran');
+    list(lj ? lj.saranTeks() : [], true);
+    h2('10.4 Tindak lanjut');
+    list(['Menyosialisasikan hasil PBD, RKJP, dan rancangan anggaran kepada guru, tenaga kependidikan, dan komite sekolah dalam rapat penyusunan RKAS.',
+      'Menyesuaikan harga satuan dengan Standar Satuan Harga Kabupaten Kudus dan melengkapi belanja operasional rutin hingga seluruh pagu teranggarkan.',
+      'Bendahara menginput kegiatan ke Kertas Kerja ARKAS 4 sesuai kode referensi, rekening belanja, dan bulan pelaksanaan.',
+      'Kepala sekolah memantau pelaksanaan kegiatan benahi melalui observasi kelas, refleksi guru, dan bukti hasil belajar murid.',
+      'Pengawas sekolah melakukan pemantauan, penilaian, dan pembinaan (3P) atas pelaksanaan rencana.',
+      'Mengevaluasi dampak kegiatan dengan membandingkan capaian pada Rapor Pendidikan tahun berikutnya.'], true);
+    if ((S.catatanAI || '').trim()) { h2('Catatan analisis tambahan'); g.istilah(S.catatanAI).split(/\n+/).filter(Boolean).forEach(t => p(t, { just: true })); }
   }
+  add({ t: 'sign' });
+  return { secs, nama, I, judul: (lampiranSaja ? 'RKJP dan ARKAS ' : 'Laporan PBD ') + nama };
+}
 
-  /* ---- pengesahan ---- */
-  Z.push(new Paragraph({ children: [], spacing: { before: 360, after: 0 }, keepNext: true }));
-  const sig = async (u) => { if (!u) return [new Paragraph({ children: [], spacing: { before: 900 } })]; const s = await imgSize(u); const h = 70, w = Math.min(200, Math.round(s.w / s.h * h)); return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: dataURLtoBytes(u), type: /png/.test(u.slice(0, 30)) ? 'png' : 'jpg', transformation: { width: w, height: h } })] })]; };
-  const noB = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }; const nb = { top: noB, bottom: noB, left: noB, right: noB };
-  const sc = (lines, img) => new TableCell({ borders: nb, width: { size: W_P / 2, type: WidthType.DXA }, children: [...lines.slice(0, 2).map(t => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t)], spacing: { after: 0 } })), ...img, ...lines.slice(2).map((t, i) => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t, { bold: i === 0, underline: i === 0 })], spacing: { after: 0 } }))] });
-  Z.push(P(`${I.tempat || 'Kudus'}, ${tgl(I.tanggal)}`, { align: AlignmentType.RIGHT, keepNext: true }));
-  Z.push(new Table({ width: { size: W_P, type: WidthType.DXA }, columnWidths: [W_P / 2, W_P / 2], rows: [new TableRow({ cantSplit: true, children: [sc(['Mengetahui,', 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], await sig(I.ttdPengawas)), sc(['', 'Kepala Sekolah', I.kepsek || '(.............................)', 'NIP ' + (I.nipKepsek || '')], await sig(I.ttdKepsek))] })] }));
-
-  const port = { size: { width: FOLIO.w, height: FOLIO.h }, margin: { top: M, bottom: M, left: M, right: M } };
-  const land = { size: { width: FOLIO.w, height: FOLIO.h, orientation: PageOrientation.LANDSCAPE }, margin: { top: M, bottom: M, left: M, right: M } };
+/* ================= RENDER WORD ================= */
+async function laporan(S, lampiranSaja) {
+  const X = window.docx; const md = model(S, lampiranSaja); const { I, nama } = md;
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, BorderStyle, PageOrientation, Footer, PageNumber, HeadingLevel, ImageRun, LevelFormat, VerticalAlign } = X;
+  const B = { style: BorderStyle.SINGLE, size: 4, color: '8C99AD' }; const borders = { top: B, bottom: B, left: B, right: B };
+  const run = (t, o = {}) => new TextRun({ text: String(t == null ? '' : t), font: F, size: o.size || 22, bold: o.bold, italics: o.it, color: o.color, underline: o.underline ? {} : undefined });
+  const cell = (t, w, o = {}) => new TableCell({ borders, width: { size: Math.round(w), type: WidthType.DXA }, columnSpan: o.span, verticalAlign: VerticalAlign.TOP, shading: o.fill ? { fill: o.fill, type: ShadingType.CLEAR, color: 'auto' } : undefined, margins: { top: 50, bottom: 50, left: 90, right: 90 },
+    children: String(t == null ? '' : t).split('\n').map(line => new Paragraph({ children: [run(line, { size: o.size || 19, bold: o.bold })], alignment: o.right ? AlignmentType.RIGHT : o.center ? AlignmentType.CENTER : undefined, spacing: { after: 0, line: 252 } })) });
+  let inst = 0;
+  const conv = async blk => {
+    switch (blk.t) {
+      case 'title': return [new Paragraph({ alignment: AlignmentType.CENTER, children: [run(blk.text, { size: blk.size, bold: !blk.plain, color: blk.color || (blk.plain ? '444444' : undefined) })], spacing: { after: blk.after || 0 } })];
+      case 'h1': return [new Paragraph({ heading: HeadingLevel.HEADING_1, children: [run(blk.text, { size: 26, bold: true, color: NAVY })], spacing: { before: 280, after: 120 }, keepNext: true })];
+      case 'h2': return [new Paragraph({ heading: HeadingLevel.HEADING_2, children: [run(blk.text, { size: 23, bold: true, color: NAVY })], spacing: { before: 200, after: 80 }, keepNext: true })];
+      case 'gap': return [new Paragraph({ children: [], spacing: { after: 80 } })];
+      case 'p': return [new Paragraph({ children: Array.isArray(blk.text) ? blk.text.map(r => run(r.text, { bold: r.bold, size: blk.size })) : [run(blk.text, { size: blk.size, bold: blk.bold, it: blk.it })], alignment: blk.just ? AlignmentType.JUSTIFIED : undefined, spacing: { before: blk.before || 0, after: blk.after == null ? 120 : blk.after, line: 288 }, keepNext: blk.keepNext })];
+      case 'list': { const k = ++inst; return blk.items.map(t => new Paragraph({ children: [run(t)], numbering: { reference: blk.num ? 'n' : 'b', level: 0, instance: k }, alignment: AlignmentType.JUSTIFIED, spacing: { after: 60, line: 288 } })); }
+      case 'tbl': {
+        const w = blk.w, total = w.reduce((a, b) => a + b, 0), sz = blk.size || 19;
+        const trs = [new TableRow({ tableHeader: true, cantSplit: true, children: blk.head.map((h, i) => cell(h, w[i], { fill: HEAD, bold: true, size: sz, center: blk.center })) })];
+        blk.rows.forEach(r => {
+          if (r.group) { trs.push(new TableRow({ cantSplit: true, children: [cell(r.group, total, { span: w.length, fill: SOFT, bold: true, size: sz })] })); return; }
+          const cells = r.cells || r; trs.push(new TableRow({ cantSplit: true, children: cells.map((v, i) => cell(v, w[i], { size: sz, center: blk.center, right: (blk.right || []).includes(i), bold: r.cells ? r.bold : false, fill: (r.est && blk.estCol === i) ? EST : (r.cells ? r.fill : undefined) })) }));
+        });
+        return [new Table({ width: { size: Math.round(total), type: WidthType.DXA }, columnWidths: w.map(Math.round), rows: trs })];
+      }
+      case 'sign': {
+        const sig = async u => { if (!u) return [new Paragraph({ children: [], spacing: { before: 900 } })]; const s = await imgSize(u); const h = 70, ww = Math.min(200, Math.round(s.w / s.h * h)); return [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ data: dataURLtoBytes(u), type: /png/.test(u.slice(0, 30)) ? 'png' : 'jpg', transformation: { width: ww, height: h } })] })]; };
+        const noB = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }; const nb = { top: noB, bottom: noB, left: noB, right: noB };
+        const sc = (lines, img) => new TableCell({ borders: nb, width: { size: W_P / 2, type: WidthType.DXA }, children: [...lines.slice(0, 2).map(t => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t)], spacing: { after: 0 } })), ...img, ...lines.slice(2).map((t, i) => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t, { bold: i === 0, underline: i === 0 })], spacing: { after: 0 } }))] });
+        return [new Paragraph({ children: [], spacing: { before: 360, after: 0 }, keepNext: true }),
+          new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(`${I.tempat || 'Kudus'}, ${tgl(I.tanggal)}`)], keepNext: true, spacing: { after: 120 } }),
+          new Table({ width: { size: W_P, type: WidthType.DXA }, columnWidths: [W_P / 2, W_P / 2], rows: [new TableRow({ cantSplit: true, children: [sc(['Mengetahui,', 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], await sig(I.ttdPengawas)), sc(['', 'Kepala Sekolah', I.kepsek || '(.............................)', 'NIP ' + (I.nipKepsek || '')], await sig(I.ttdKepsek))] })] })];
+      }
+    }
+    return [];
+  };
+  const footer = new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(`SIGAP PBD · ${nama} · Halaman `, { size: 16, color: '666666' }), new TextRun({ children: [PageNumber.CURRENT], font: F, size: 16, color: '666666' })] })] });
+  const port = { size: { width: A4.w, height: A4.h }, margin: { top: M, bottom: M, left: M, right: M } };
+  const land = { size: { width: A4.w, height: A4.h, orientation: PageOrientation.LANDSCAPE }, margin: { top: M, bottom: M, left: M, right: M } };
+  const sections = [];
+  for (const s of md.secs) { const ch = []; for (const b of s.b) ch.push(...await conv(b)); sections.push({ properties: { page: s.o === 'L' ? land : port }, footers: { default: footer }, children: ch }); }
   const doc = new Document({
-    creator: 'SIGAP PBD', title: (lampiranSaja ? 'RKJP dan ARKAS ' : 'Laporan PBD ') + nama,
+    creator: 'SIGAP PBD', title: md.judul,
     styles: { default: { document: { run: { font: F, size: 22 } } }, paragraphStyles: [
       { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: F, size: 26, bold: true, color: NAVY }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true, outlineLevel: 0 } },
       { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: F, size: 23, bold: true, color: NAVY }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true, outlineLevel: 1 } }] },
-    numbering: { config: [{ reference: 'n', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 480, hanging: 320 } } } }] }] },
-    sections: [{ properties: { page: port }, footers: { default: footer }, children: A }, { properties: { page: land }, footers: { default: footer }, children: L }, { properties: { page: port }, footers: { default: footer }, children: Z }]
+    numbering: { config: [
+      { reference: 'n', levels: [{ level: 0, format: LevelFormat.DECIMAL, text: '%1.', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 480, hanging: 320 } } } }] },
+      { reference: 'b', levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 480, hanging: 320 } } } }] }] },
+    sections
   });
   const blob = await Packer.toBlob(doc);
-  g.unduh(blob, `${lampiranSaja ? 'RKJP dan ARKAS' : 'Laporan PBD'} ${safeName(nama)} TA ${I.tahun}.docx`);
+  G().unduh(blob, `${lampiranSaja ? 'RKJP dan ARKAS' : 'Laporan PBD'} ${safeName(nama)} TA ${I.tahun}.docx`);
+}
+
+/* ================= PRATINJAU LAYAR ================= */
+function pratinjau(S, lampiranSaja) {
+  const md = model(S, lampiranSaja); const I = md.I;
+  const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const br = s => e(s).replace(/\n/g, '<br>');
+  const toc = [];
+  const html = md.secs.map(s => `<div class="pv-page ${s.o === 'L' ? 'land' : ''}">${s.b.map(b => {
+    switch (b.t) {
+      case 'title': return `<div class="pv-title" style="font-size:${b.size / 2 + 1}px;${b.plain ? 'font-weight:400;color:#555;margin-bottom:14px' : ''}${b.color ? ';color:#' + b.color : ''}">${e(b.text)}</div>`;
+      case 'h1': { const id = 'pv' + toc.length; toc.push([id, b.text]); return `<h2 class="pv-h1" id="${id}">${e(b.text)}</h2>`; }
+      case 'h2': return `<h3 class="pv-h2">${e(b.text)}</h3>`;
+      case 'gap': return '<div style="height:8px"></div>';
+      case 'p': return `<p class="${b.just ? 'j' : ''}" style="${b.it ? 'font-style:italic;' : ''}${b.bold ? 'font-weight:700;' : ''}">${Array.isArray(b.text) ? b.text.map(r => r.bold ? `<b>${e(r.text)}</b>` : e(r.text)).join('') : e(b.text)}</p>`;
+      case 'list': return `<${b.num ? 'ol' : 'ul'}>${b.items.map(t => `<li>${e(t)}</li>`).join('')}</${b.num ? 'ol' : 'ul'}>`;
+      case 'tbl': { const tot = b.w.reduce((a, c) => a + c, 0);
+        return `<div class="pv-tw"><table class="pv-t" style="font-size:${Math.max(11, b.size / 2 + 2)}px"><colgroup>${b.w.map(x => `<col style="width:${(x / tot * 100).toFixed(1)}%">`).join('')}</colgroup><thead><tr>${b.head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => r.group ? `<tr class="grp"><td colspan="${b.w.length}">${e(r.group)}</td></tr>` : `<tr class="${r.bold ? 'tb' : ''}">${(r.cells || r).map((v, i) => `<td class="${(b.right || []).includes(i) ? 'r' : ''}${b.center ? ' c' : ''}${r.est && b.estCol === i ? ' est' : ''}">${br(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
+      case 'sign': return `<div class="pv-sign"><div class="r">${e(I.tempat || 'Kudus')}, ${e(tgl(I.tanggal))}</div><div class="cols"><div>Mengetahui,<br>Pengawas Sekolah${I.ttdPengawas ? `<img src="${I.ttdPengawas}" alt="">` : '<div class="sp"></div>'}<b>${e(I.pengawas || '(.............................)')}</b><br>NIP ${e(I.nipPengawas)}</div><div><br>Kepala Sekolah${I.ttdKepsek ? `<img src="${I.ttdKepsek}" alt="">` : '<div class="sp"></div>'}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
+    }
+    return '';
+  }).join('')}</div>`).join('');
+  let ov = document.getElementById('pv'); if (ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'pv'; ov.className = 'pv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Pratinjau laporan');
+  ov.innerHTML = `<div class="pv-bar"><b>Pratinjau: ${e(md.judul)}</b>${toc.length > 1 ? `<select id="pvToc" aria-label="Lompat ke bab"><option value="">Lompat ke bab…</option>${toc.map(([id, t]) => `<option value="${id}">${e(t)}</option>`).join('')}</select>` : ''}<span class="sp"></span><button class="btn primary sm" type="button" id="${lampiranSaja ? 'dlLampiran' : 'dlLaporan'}">Unduh Word</button><button class="btn sm" type="button" id="pvTutup">Tutup</button></div><div class="pv-body">${html}<p class="small" style="text-align:center">Pratinjau layar. Tata letak halaman di Word (A4) dapat sedikit berbeda.</p></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  const tutup = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', esc); };
+  const esc = ev => { if (ev.key === 'Escape') tutup(); };
+  ov.querySelector('#pvTutup').onclick = tutup; document.addEventListener('keydown', esc);
+  const sel = ov.querySelector('#pvToc'); if (sel) sel.onchange = () => { const t = ov.querySelector('#' + sel.value); if (t) t.scrollIntoView({ behavior: 'smooth' }); sel.value = ''; };
 }
 
 async function excel(S) {
@@ -169,7 +309,7 @@ async function excel(S) {
   const bd = { top: { style: 'thin', color: { argb: 'FF9AA5B1' } }, bottom: { style: 'thin', color: { argb: 'FF9AA5B1' } }, left: { style: 'thin', color: { argb: 'FF9AA5B1' } }, right: { style: 'thin', color: { argb: 'FF9AA5B1' } } };
   const body = r => r.eachCell({ includeEmpty: true }, x => { x.font = x.font && x.font.bold ? x.font : { name: 'Arial', size: 10 }; x.alignment = Object.assign({ wrapText: true, vertical: 'top' }, x.alignment || {}); x.border = bd; });
   const titel = (ws, t, cols) => { ws.addRow([t]).font = { bold: true, size: 13, name: 'Arial', color: { argb: 'FF16325C' } }; ws.addRow([`${nama} · NPSN ${I.npsn || '-'} · TA ${I.tahun} · Rapor Pendidikan ${R.tahun}`]).font = { name: 'Arial', size: 10 }; ws.addRow([]); ws.mergeCells(1, 1, 1, cols); ws.mergeCells(2, 1, 2, cols); };
-  const page = ws => { ws.pageSetup = { orientation: 'landscape', paperSize: 14, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .5, right: .5, top: .6, bottom: .6, header: .3, footer: .3 } }; };
+  const page = ws => { ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .5, right: .5, top: .6, bottom: .6, header: .3, footer: .3 } }; };
 
   // RKJP
   const w1 = wb.addWorksheet('RKJP'); titel(w1, 'LEMBAR RENCANA KERJA JANGKA PENDEK (RKJP)', 9);
@@ -217,5 +357,5 @@ async function excel(S) {
   g.unduh(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `RKJP dan ARKAS ${safeName(nama)} TA ${I.tahun}.xlsx`);
 }
 
-window.SIGAP_EXPORT = { laporan, excel };
+window.SIGAP_EXPORT = { laporan, excel, pratinjau, model };
 })();

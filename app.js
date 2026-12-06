@@ -6,7 +6,7 @@ const D = window.SIGAP_DATA;
 const STORE = 'sigap-pbd-v1';
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const ASPEK = {1:'1. Pembelajaran tahun ajaran depan',2:'2. Pengembangan kompetensi PTK',3:'3. Pengelolaan sumber daya'};
-const STEPS = ['Identitas','Rapor & Dasbor','Identifikasi & Refleksi','RKJP','Rancangan ARKAS','Laporan & Unduh'];
+const STEPS = ['Identitas','Rapor & Dasbor','Identifikasi & Refleksi','RKJP','Rancangan ARKAS','Analisis Lanjutan','Laporan & Unduh'];
 const SMK = /^(A\.4|A\.5|A\.7|A\.8|D\.17)(\.|$)/;
 // Batas aturan BOSP (Permendikdasmen 8/2026 Pasal 42). Ubah di sini jika juknis berganti.
 const ATURAN = { bukuMin: 0.10, sarprasMax: 0.20, honorNegeri: 0.20, honorSwasta: 0.40, uraianMax: 500, kodeLarang: { '03.02.02': 'LKS tidak dibiayai dengan dana BOS (kebijakan Korwilcam Kota).' },
@@ -29,7 +29,7 @@ function cariSSH(q, n = 15) {
 const blank = () => ({
   app: 'SIGAP-PBD', v: 1, step: 0, disimpan: null,
   identitas: { nama: '', npsn: '', status: 'negeri', murid: '', rombel: '', pagu: '', tahun: '2027', kepsek: '', nipKepsek: '', pengawas: '', nipPengawas: '', tempat: 'Kudus', tanggal: '', ttdKepsek: '', ttdPengawas: '' },
-  rapor: null, pilihan: [], kegiatan: [], arkas: [], honorCek: { asn: false, dapodik: false, nuptk: false, tpg: false }, catatanAI: ''
+  rapor: null, pilihan: [], kegiatan: [], arkas: [], honorCek: { asn: false, dapodik: false, nuptk: false, tpg: false }, catatanAI: '', lanjut: null
 });
 let S = load() || blank();
 let uid = Date.now() % 100000;
@@ -187,7 +187,7 @@ function render() {
   $('#steps').innerHTML = STEPS.map((s, i) => `<button type="button" class="step ${i === S.step ? 'on' : ''} ${i < S.step ? 'done' : ''}" data-go="${i}"><b>Langkah ${i + 1}</b>${s}</button>`).join('');
   $('#btnPrev').style.visibility = S.step ? 'visible' : 'hidden';
   $('#btnNext').style.visibility = S.step < STEPS.length - 1 ? 'visible' : 'hidden';
-  [rIdentitas, rRapor, rIdentifikasi, rRKJP, rARKAS, rLaporan][S.step]();
+  [rIdentitas, rRapor, rIdentifikasi, rRKJP, rARKAS, () => window.SIGAP_LANJUT.render(), rLaporan][S.step]();
   save();
 }
 function field(label, path, val, opt = {}) {
@@ -442,15 +442,19 @@ function cekAkhir() {
   add(!c.nonSSH, c.nonSSH ? `${c.nonSSH} baris belum dicocokkan dengan item SSH` : 'Semua uraian cocok dengan item SSH', 'w');
   if (c.konsumsi) { add(!c.konsumsiBelum, c.konsumsiBelum ? `${c.konsumsiBelum} baris konsumsi belum dicentang syaratnya` : `Konsumsi ${rp(c.konsumsiRp)}: semua baris memenuhi syarat`, 'w'); add(!c.makanBerat, c.makanBerat ? `${c.makanBerat} baris konsumsi makan berat (tidak ada di SSH Kudus)` : 'Konsumsi hanya minuman/kudapan kemasan'); }
   add(!c.panjang, 'Uraian tidak melebihi 500 karakter');
+  const LJ = S.lanjut; add(!!(LJ && (LJ.profil.lingk.length || LJ.profil.ortu || LJ.profil.unggul.length)), 'Profil sekolah (Analisis Lanjutan) diisi', 'w');
+  add(!!(LJ && LJ.swot.O.length && LJ.swot.T.length), 'Peluang dan ancaman SWOT dipilih', 'w');
+  add(!!(LJ && LJ.spmi.s3 && LJ.spmi.s4 && LJ.spmi.s5 && LJ.spmi.tpmps), 'Status SPMI dan TPMPS diisi', 'w');
   return L;
 }
 function rLaporan() {
   const L = cekAkhir();
-  view().innerHTML = `<h1>Langkah 6 · Laporan dan Unduhan</h1>
+  view().innerHTML = `<h1>Langkah 7 · Laporan dan Unduhan</h1>
   <p class="lead">Periksa daftar berikut, lalu unduh dokumen. Kirim <b>Laporan Word</b> dan <b>File Kerja</b> kepada pengawas.</p>
   <div class="card"><h3>Pemeriksaan</h3><ul class="chk">${L.map(x => `<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul></div>
+  <div class="card"><h3>Pratinjau</h3><p class="small">Baca isi laporan di layar sebelum diunduh. Jika ada yang kurang, kembali ke langkah terkait lalu buka pratinjau lagi.</p><div class="dl"><button class="btn" id="pvLaporan" type="button">Pratinjau Laporan PBD<small>10 BAB lengkap dengan pengesahan</small></button><button class="btn" id="pvLampiran" type="button">Pratinjau RKJP dan ARKAS<small>Lampiran tabel</small></button></div></div>
   <div class="card"><h3>Unduh</h3><div class="dl">
-    <button class="btn primary" id="dlLaporan" type="button">Laporan PBD (Word)<small style="color:#dfe7f3">Analisis, prioritas, RKJP, ARKAS, rambu, pengesahan</small></button>
+    <button class="btn primary" id="dlLaporan" type="button">Laporan PBD (Word, A4)<small style="color:#dfe7f3">Profil, analisis Rapor dan 8 SNP, SWOT, RKJP, ARKAS, program kepala sekolah, SPMI, pengesahan</small></button>
     <button class="btn" id="dlLampiran" type="button">RKJP dan ARKAS (Word)<small>Lampiran tabel untuk rapat dan bendahara</small></button>
     <button class="btn" id="dlExcel" type="button">RKJP dan ARKAS (Excel)<small>Urutan kolom sama dengan isian ARKAS</small></button>
     <button class="btn" id="dlKerja" type="button">File Kerja (.json)<small>Untuk melanjutkan atau dikirim ke pengawas</small></button>
@@ -463,7 +467,7 @@ function rLaporan() {
 
 /* ---------------- interaksi ---------------- */
 function setPath(path, val) {
-  const ks = path.split('.'); let o = S; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+  const ks = path.split('.'); let o = S; for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; }
   const last = ks[ks.length - 1];
   if (ks[0] === 'kegiatan' && last === 'biaya') val = val === 'Ya';
   if (ks[0] === 'kegiatan' && last === 'aspek') val = +val;
@@ -554,6 +558,8 @@ document.addEventListener('click', e => {
     case 'btnBaru': if (confirmRingan('Mulai baru? Isian yang belum disimpan sebagai File Kerja akan hilang.')) { S = blank(); render(); } break;
     case 'dlLaporan': window.SIGAP_EXPORT.laporan(S, false).catch(err); break;
     case 'dlLampiran': window.SIGAP_EXPORT.laporan(S, true).catch(err); break;
+    case 'pvLaporan': try { window.SIGAP_EXPORT.pratinjau(S, false); } catch (x) { err(x); } break;
+    case 'pvLampiran': try { window.SIGAP_EXPORT.pratinjau(S, true); } catch (x) { err(x); } break;
     case 'dlExcel': window.SIGAP_EXPORT.excel(S).catch(err); break;
     case 'salinPrompt': salinPrompt(); break;
   }
@@ -606,6 +612,6 @@ document.addEventListener('dragover', e => { const d = e.target.closest && e.tar
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) muatRapor(f); } });
 
-window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir };
+window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir, render, save, esc };
 render();
 })();
