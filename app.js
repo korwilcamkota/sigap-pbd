@@ -583,7 +583,7 @@ async function muatRapor(f) {
 function simpanKerja() {
   S.disimpan = new Date().toISOString();
   const nama = (S.identitas.nama || 'sekolah').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '-');
-  unduh(new Blob([JSON.stringify(S)], { type: 'application/json' }), `SIGAP-PBD_${nama}_${new Date().toISOString().slice(0, 10)}.json`);
+  unduh(new Blob([JSON.stringify(S)], { type: 'application/json' }), `SIGAP-PBD_${nama}_${(d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date())}.json`);
   toast('File Kerja tersimpan. Kirim file ini ke pengawas atau buka lagi nanti.');
 }
 async function bukaKerja(f) {

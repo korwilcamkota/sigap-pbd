@@ -427,7 +427,7 @@ async function excel(S) {
   w4.columns = [{ width: 16 }, { width: 18 }, { width: 14 }];
   hdrStyle(w4.addRow(['Bulan', 'Total (Rp)', 'Tahap']));
   g.BULAN.forEach((b, i) => { const r = w4.addRow([b, c.perBulan[i], i < 6 ? 'Tahap 1 (Jan–Jun)' : 'Tahap 2 (Jul–Des)']); r.getCell(2).numFmt = '#,##0'; body(r); });
-  const tb = w4.addRow(['Total', c.total, '']); tb.getCell(2).numFmt = '#,##0'; tb.font = { bold: true, name: 'Arial', size: 10 }; body(tb);
+  const tb = w4.addRow(['Total', c.total, '']); tb.getCell(2).numFmt = '#,##0'; tb.font = { bold: true, name: 'Arial', size: 10 }; body(tb); page(w4); w4.pageSetup.orientation = 'portrait';
 
   const buf = await wb.xlsx.writeBuffer();
   g.unduh(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `RKJP dan ARKAS ${safeName(nama)} TA ${I.tahun}.xlsx`);
