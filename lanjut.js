@@ -121,7 +121,7 @@ function swotAuto() {
     .concat(L.filter(i => i.kategori === 'Baik' && !((i.delta || 0) >= 5) && i.kode.split('.').length === 2 && !((i.delta || 0) <= -5)));
   const W = L.filter(i => i.kategori === 'Kurang').sort((a, b) => (a.kode.split('.').length - b.kode.split('.').length) || ((a.delta || 0) - (b.delta || 0)))
     .concat(L.filter(i => i.kategori !== 'Kurang' && (i.delta || 0) <= -5).sort((a, b) => a.delta - b.delta));
-  const uniq = arr => arr.filter((x, i, a) => a.findIndex(y => y.kode === x.kode) === i);
+  const uniq = arr => arr.filter((x, i, a) => a.findIndex(y => y.kode === x.kode) === i).filter((x, i, a) => !a.some(y => y !== x && x.kode.startsWith(y.kode + '.'))); // buang anak bila induknya ada
   return { S: uniq(S).slice(0, 12), W: uniq(W).slice(0, 12) };
 }
 const isKode = v => /^[A-E]\.\d/.test(v);

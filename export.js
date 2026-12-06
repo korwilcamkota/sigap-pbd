@@ -109,7 +109,7 @@ function model(S, lampiranSaja) {
     if (lit.kode || nm.kode) {
       h2('3.2 Literasi dan numerasi');
       const sub = k => g.indSD().filter(i => i.kode.startsWith(k + '.') && i.skor != null);
-      const ext = k => { const s = sub(k); if (!s.length) return ''; const lo = s.slice().sort((a, b) => a.skor - b.skor)[0], up = s.filter(i => (i.delta || 0) <= -3).sort((a, b) => a.delta - b.delta)[0]; return ` Kompetensi terendah pada ${lo.nama.toLowerCase()} (${lo.skorT})${up ? `; penurunan terbesar pada ${up.nama.toLowerCase()} (turun ${Math.abs(up.delta).toLocaleString('id-ID')})` : ''}.`; };
+      const ext = k => { const s = sub(k); if (!s.length) return ''; const lo = s.slice().sort((a, b) => a.skor - b.skor)[0], up = s.filter(i => (i.delta || 0) <= -3).sort((a, b) => a.delta - b.delta)[0]; const kc = t => t.toLowerCase().replace(/\(l(\d)\)/g, '(L$1)'); return ` Kompetensi terendah pada ${kc(lo.nama)} (${lo.skorT})${up ? `; penurunan terbesar pada ${kc(up.nama)} (turun ${Math.abs(up.delta).toLocaleString('id-ID')})` : ''}.`; };
       if (lit.kode) p(`Kemampuan literasi berkategori ${lit.kategori || '–'} (${lit.skorT}, ${lit.perubahan || 'tanpa data perubahan'}).${prop(lit) ? ' Sebaran murid: ' + prop(lit) + '.' : ''}${ext('A.1')}`, { just: true });
       if (nm.kode) p(`Kemampuan numerasi berkategori ${nm.kategori || '–'} (${nm.skorT}, ${nm.perubahan || 'tanpa data perubahan'}).${prop(nm) ? ' Sebaran murid: ' + prop(nm) + '.' : ''}${ext('A.2')}`, { just: true });
     }
@@ -195,7 +195,7 @@ function model(S, lampiranSaja) {
     ['Pembayaran honor', `Maksimal ${c.honorMax * 100}%`, 'Rp' + rpn(c.H), pp(c.H), !pg ? '–' : st(c.H <= c.honorMax * pg, 'Melebihi batas') + '; sisa ruang Rp' + rpn(Math.max(0, c.honorMax * pg - c.H))],
     ...(c.konsumsi ? [['Konsumsi (syarat ketat)', 'Tanpa batas %', 'Rp' + rpn(c.konsumsiRp), pp(c.konsumsiRp), (c.konsumsiBelum ? c.konsumsiBelum + ' baris belum memenuhi syarat' : 'Semua baris memenuhi syarat') + '; hanya pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua']] : []),
     ['Total kegiatan benahi', 'Pagu Rp' + (pg ? rpn(pg) : '–'), 'Rp' + rpn(c.total), pp(c.total), pg ? 'Sisa Rp' + rpn(pg - c.total) + ' untuk belanja operasional rutin' : '–']
-  ], [2100, 1500, 2000, 1250, W_P - 6850], { size: 18 });
+  ], [1900, 1500, 2000, 1650, W_P - 7050], { size: 18 });
   add({ t: 'gap' });
   p(`Rencana per tahap penyaluran: Januari–Juni Rp${rpn(c.sem1)} dan Juli–Desember Rp${rpn(c.sem2)}. Penyaluran tahap 2 mensyaratkan dana tahap 1 telah digunakan paling sedikit 50%.`, { just: true });
   if (S.arkas.some(a => g.rambuKode(a.kode) === 'H')) { const h = S.honorCek; p(`Syarat penerima honor (Pasal 43): bukan ASN ${h.asn ? '✓' : '–'}, tercatat di Dapodik ${h.dapodik ? '✓' : '–'}, memiliki NUPTK ${h.nuptk ? '✓' : '–'}, belum menerima tunjangan profesi ${h.tpg ? '✓' : '–'}.`, { just: true }); }
