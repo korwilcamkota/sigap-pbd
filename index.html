@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGAP PBD</title>
+<meta name="description" content="SIGAP PBD: menyusun RKJP dan rancangan ARKAS dari Rapor Pendidikan (Perencanaan Berbasis Data) untuk SD. Korwilcam Kota, Disdikpora Kabupaten Kudus.">
+<meta name="theme-color" content="#16325c">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">SP</div>
+      <div>
+        <div class="brand-name">SIGAP PBD</div>
+        <div class="brand-sub">Rapor Pendidikan → RKJP → Rancangan ARKAS · SD</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnBuka" type="button">Buka File Kerja</button>
+      <button class="btn ghost" id="btnSimpan" type="button">Simpan File Kerja</button>
+      <button class="btn ghost small-hide" id="btnBaru" type="button">Mulai Baru</button>
+      <input type="file" id="fileKerja" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <nav class="steps" id="steps" aria-label="Langkah"></nav>
+</header>
+
+<main class="wrap">
+  <div id="notice" class="notice" hidden></div>
+  <section id="view"></section>
+  <div class="navbtns">
+    <button class="btn" id="btnPrev" type="button">← Sebelumnya</button>
+    <button class="btn primary" id="btnNext" type="button">Lanjut →</button>
+  </div>
+</main>
+
+<footer class="foot">
+  SIGAP PBD <span id="versi"></span> · Korwilcam Kota, Disdikpora Kabupaten Kudus ·
+  Data diolah di perangkat Anda dan tidak dikirim ke mana pun. ·
+  Acuan: Rapor Pendidikan 2026, Permendikdasmen 8/2026, Kode Referensi ARKAS 4.
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/exceljs.min.js"></script>
+<script src="lib/docx.js"></script>
+<script src="data.js"></script>
+<script src="ssh.js"></script>
+<script src="app.js"></script>
+<script src="export.js"></script>
+</body>
+</html>
