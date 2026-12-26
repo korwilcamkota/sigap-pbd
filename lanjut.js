@@ -305,6 +305,7 @@ function render() {
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || t.dataset.chip == null) return;
   e.stopImmediatePropagation();
+  { const S = G().S; if (!S.sentuh) S.sentuh = {}; S.sentuh[5] = true; }
   const g = G(); const ks = t.dataset.chip.split('.'); let o = g.S;
   for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; }
   const last = ks[ks.length - 1]; let val = t.value;

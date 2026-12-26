@@ -210,7 +210,7 @@ function render() {
   save();
 }
 function stepsHtml() {
-  return STEPS.map((s, i) => { const n = i < 6 ? kurang(i).length : 0; return `<button type="button" class="step ${i === S.step ? 'on' : ''} ${i < S.step ? 'done' : ''}" data-go="${i}"><b>Langkah ${i + 1}${n ? ` <span class="badge" title="${n} isian belum lengkap">${n}</span>` : ''}</b>${s}</button>`; }).join('');
+  return STEPS.map((s, i) => { const n = i < 6 && disentuh(i) ? kurang(i).length : 0; return `<button type="button" class="step ${i === S.step ? 'on' : ''} ${i < S.step ? 'done' : ''}" data-go="${i}"><b>Langkah ${i + 1}${n ? ` <span class="badge" title="${n} isian belum lengkap">${n}</span>` : ''}</b>${s}</button>`; }).join('');
 }
 /* ---------- daftar isian yang belum lengkap per langkah ---------- */
 const NARA = [ // tingkat honor narasumber (Eselon III ke bawah) sesuai asal narasumber
@@ -234,41 +234,35 @@ function kurang(step) {
     if (!S.pilihan.length) add('Belum ada indikator yang dipilih', '[data-pilih]');
     S.pilihan.forEach(p => { if (!p.akar.length) add(`${p.kode}: centang minimal satu akar masalah`, `[data-pilih="${p.kode}"]`); });
   } else if (step === 3) {
-    S.kegiatan.forEach((k, ki) => {
-      const p = S.pilihan.find(x => x.id === k.pilihanId) || {}; const miss = [];
-      if (!String(k.nama || '').trim()) miss.push(['nama kegiatan', 'nama']);
-      if (!String(k.pj || '').trim()) miss.push(['penanggung jawab', 'pj']);
-      if (!String(k.waktu || '').trim()) miss.push(['waktu', 'waktu']);
-      if (miss.length) add(`${p.kode || ''} · ${pendek(k.nama || 'kegiatan baru', 60)}: isi ${miss.map(m => m[0]).join(', ')}`, `[data-p="kegiatan.${ki}.${miss[0][1]}"]`);
-    });
+    const kos = S.kegiatan.map((k, ki) => ki).filter(ki => !String(S.kegiatan[ki].nama || '').trim());
+    if (kos.length) add(`Nama kegiatan benahi masih kosong (${kos.length} kegiatan)`, `[data-p="kegiatan.${kos[0]}.nama"]`);
   } else if (step === 4) {
-    S.kegiatan.filter(k => k.biaya).forEach(k => { if (!S.arkas.some(a => a.kegiatanId === k.id)) add(`${pendek(k.nama, 60)}: pilih kode ARKAS`, `[data-gantikode="${k.id}"]`); });
-    S.arkas.forEach((a, ai) => {
-      const miss = [];
-      if (isNara(a)) miss.push(['pilih asal narasumber', `[data-info="${ai}"]`]);
-      else if (!a.rek && !/^07\.12\.|^06\.07\./.test(a.kode)) miss.push(['pilih item dari SSH', `[data-p="arkas.${ai}.uraian"]`]);
-      if (!a.bulan) miss.push(['bulan', `[data-p="arkas.${ai}.bulan"]`]);
-      if (!num(a.jumlah)) miss.push(['jumlah', `[data-p="arkas.${ai}.jumlah"]`]);
-      if (!num(a.harga)) miss.push(['harga', `[data-p="arkas.${ai}.harga"]`]);
-      else if (a.max && num(a.harga) > a.max) miss.push(['harga melebihi SSH', `[data-p="arkas.${ai}.harga"]`]);
-      if (isKonsumsi(a) && !a.syaratOK) miss.push(['centang syarat konsumsi', `[data-syarat="${ai}"]`]);
-      if (miss.length) add(`${pendek(a.uraian || '(uraian kosong)', 55)}: ${miss.map(m => m[0]).join(', ')}`, miss[0][1]);
-    });
+    const grp = (t, list, sel) => { if (list.length) add(`${t} (${list.length} ${sel.unit})`, sel.f(list[0])); };
+    grp('Kode ARKAS belum dipilih', S.kegiatan.filter(k => k.biaya && !S.arkas.some(a => a.kegiatanId === k.id)), { unit: 'kegiatan', f: k => `[data-gantikode="${k.id}"]` });
+    const idx = f => S.arkas.map((a, ai) => ai).filter(ai => f(S.arkas[ai]));
+    const baris = { unit: 'baris' };
+    grp('Asal narasumber belum dipilih', idx(a => isNara(a)), Object.assign({ f: ai => `[data-info="${ai}"]` }, baris));
+    grp('Barang/jasa belum dipilih dari SSH', idx(a => !isNara(a) && !a.rek && !/^07\.12\.|^06\.07\./.test(a.kode)), Object.assign({ f: ai => `[data-p="arkas.${ai}.uraian"]` }, baris));
+    grp('Jumlah belum diisi', idx(a => !num(a.jumlah)), Object.assign({ f: ai => `[data-p="arkas.${ai}.jumlah"]` }, baris));
+    grp('Bulan belum dipilih', idx(a => !a.bulan), Object.assign({ f: ai => `[data-p="arkas.${ai}.bulan"]` }, baris));
+    grp('Harga belum diisi', idx(a => !isNara(a) && !num(a.harga)), Object.assign({ f: ai => `[data-p="arkas.${ai}.harga"]` }, baris));
   } else if (step === 5) {
     const LJ = S.lanjut || {}; const pr = LJ.profil || {}; const sw = LJ.swot || {}; const sp = LJ.spmi || {};
-    if (!((pr.lingk || []).length || pr.ortu || (pr.unggul || []).length)) add('Profil sekolah: pilih lingkungan, pekerjaan orang tua, atau keunggulan', '[data-chip="lanjut.profil.lingk"]');
-    if (!(sw.O || []).length) add('SWOT: pilih minimal satu peluang', '[data-chip="lanjut.swot.O"]');
-    if (!(sw.T || []).length) add('SWOT: pilih minimal satu ancaman', '[data-chip="lanjut.swot.T"]');
-    ['s3', 's4', 's5'].forEach((k, i) => { if (!sp[k]) add(`SPMI langkah ${i + 3}: pilih status`, `[data-chip="lanjut.spmi.${k}"]`); });
-    if (!sp.tpmps) add('SPMI: pilih status TPMPS', '[data-chip="lanjut.spmi.tpmps"]');
+    if (!((pr.lingk || []).length || pr.ortu || (pr.unggul || []).length)) add('Profil sekolah belum dipilih', '[data-chip="lanjut.profil.lingk"]');
+    if (!(sw.O || []).length || !(sw.T || []).length) add('Peluang dan ancaman (SWOT) belum dipilih', `[data-chip="lanjut.swot.${(sw.O || []).length ? 'T' : 'O'}"]`);
+    const spk = ['s3', 's4', 's5', 'tpmps'].find(k => !sp[k]);
+    if (spk) add('Status SPMI/TPMPS belum lengkap', `[data-chip="lanjut.spmi.${spk}"]`);
   }
   return L;
 }
 function pendek(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function disentuh(step) { return !!(S.sentuh && S.sentuh[step]); }
+function tandai() { if (!S.sentuh) S.sentuh = {}; S.sentuh[S.step] = true; }
 function kurangHtml() {
+  if (!disentuh(S.step)) return ''; // tidak tampil sebelum pengguna mulai mengisi langkah ini
   const L = kurang(S.step);
-  if (!L.length) return S.step > 1 && !S.rapor ? '' : '<div class="kurang ok">✓ Isian di langkah ini sudah lengkap.</div>';
-  return `<details class="kurang" open><summary>Yang belum lengkap di langkah ini (${L.length})</summary><ul>${L.slice(0, 12).map(k => `<li><span>${esc(k.t)}</span> <button class="btn sm" type="button" data-perbaiki="${k.go}" data-sel="${esc(k.sel)}">Perbaiki</button></li>`).join('')}</ul>${L.length > 12 ? `<div class="small">dan ${L.length - 12} lainnya.</div>` : ''}</details>`;
+  if (!L.length) return '<div class="kurang ok">✓ Data utama di langkah ini sudah lengkap.</div>';
+  return `<details class="kurang" open><summary>Data utama yang belum lengkap (${L.length})</summary><ul>${L.slice(0, 12).map(k => `<li><span>${esc(k.t)}</span> <button class="btn sm" type="button" data-perbaiki="${k.go}" data-sel="${esc(k.sel)}">Perbaiki</button></li>`).join('')}</ul>${L.length > 12 ? `<div class="small">dan ${L.length - 12} lainnya.</div>` : ''}</details>`;
 }
 function refreshKurang() { const k = $('#kurang'); if (k) k.innerHTML = kurangHtml(); const st = $('#steps'); if (st) st.innerHTML = stepsHtml(); }
 function sorot(sel) {
@@ -618,6 +612,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'fkat') { rIdx.kat = t.value; $('#tbInd').innerHTML = tabelInd(); return; }
   if (t.id === 'fileRapor' && t.files[0]) return muatRapor(t.files[0]);
   if (t.id === 'fileKerja' && t.files[0]) return bukaKerja(t.files[0]);
+  if (t.dataset && (t.dataset.p || t.dataset.pilih || t.hasAttribute('data-akar') || t.hasAttribute('data-syarat') || t.dataset.gantikode || t.dataset.honor || t.dataset.ttd)) tandai();
   if (t.dataset.ttd && t.files[0]) {
     const f = t.files[0]; if (f.size > 1.5e6) { toast('Ukuran gambar terlalu besar (maks. 1,5 MB).'); return; }
     const r = new FileReader(); r.onload = () => { S.identitas[t.dataset.ttd] = r.result; render(); }; r.readAsDataURL(f); return;
@@ -632,7 +627,7 @@ document.addEventListener('change', async e => {
     const p = S.pilihan[+t.dataset.akar]; if (!p) return;
     if (t.checked) { if (!p.akar.some(a => a.id === t.value)) p.akar.push({ id: t.value, label: t.dataset.label }); } else p.akar = p.akar.filter(a => a.id !== t.value);
     S.kegiatan = S.kegiatan.filter(k => k.pilihanId !== p.id || p.akar.some(a => a.id === k.akarId) || !k.akarId);
-    save(); return;
+    save(); refreshKurang(); return;
   }
   if (t.dataset.honor) { S.honorCek[t.dataset.honor] = t.checked; save(); return; }
   if (t.dataset.syarat != null && t.hasAttribute('data-syarat')) { const a = S.arkas[+t.dataset.syarat]; if (a) { a.syaratOK = t.checked; save(); refreshRambu(); } return; }
@@ -645,7 +640,7 @@ document.addEventListener('change', async e => {
   if (t.dataset.p) {
     setPath(t.dataset.p, t.value); save();
     if (/^kegiatan\.\d+\.(biaya|aspek)$/.test(t.dataset.p)) { S.arkas = S.arkas.filter(a => S.kegiatan.some(k => k.id === a.kegiatanId && k.biaya)); }
-    if (t.dataset.p.startsWith('arkas.') || t.dataset.p.startsWith('identitas.')) refreshRambu();
+    if (t.dataset.p.startsWith('arkas.') || t.dataset.p.startsWith('identitas.')) refreshRambu(); else refreshKurang();
   }
 });
 /* saran SSH */
@@ -658,7 +653,7 @@ function tampilSaran(inp) {
   inp.parentNode.appendChild(box);
 }
 document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.ssh != null) tampilSaran(e.target); });
-document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-pilihssh]'); if (b) { e.preventDefault(); const [ai, i] = b.dataset.pilihssh.split('|').map(Number); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); const a = S.arkas[ai], x = SSH[i]; Object.assign(a, { uraian: x[0], satuan: x[1], harga: String(x[2]), max: x[2], rek: x[3], jenis: x[4] === 'M' ? 'M' : 'BJ', est: false }); tutupSaran(); render(); return; } if (!(e.target.closest && e.target.closest('.ac'))) tutupSaran(); });
+document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-pilihssh]'); if (b) { e.preventDefault(); const [ai, i] = b.dataset.pilihssh.split('|').map(Number); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); const a = S.arkas[ai], x = SSH[i]; Object.assign(a, { uraian: x[0], satuan: x[1], harga: String(x[2]), max: x[2], rek: x[3], jenis: x[4] === 'M' ? 'M' : 'BJ', est: false }); tandai(); tutupSaran(); render(); return; } if (!(e.target.closest && e.target.closest('.ac'))) tutupSaran(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupSaran(); });
 function tambahBaku(kid, kode) {
   const base = D.rincian[kode] || [{ u: '', s: '', h: null, j: 'BJ' }];
@@ -670,6 +665,7 @@ document.addEventListener('click', e => {
   if (d.go != null) { S.step = +d.go; render(); window.scrollTo(0, 0); return; }
   if (d.perbaiki != null) { const st = +d.perbaiki; if (st !== S.step) { S.step = st; render(); } sorot(d.sel); return; }
   if (d.nara) { const [ai, j] = d.nara.split('|').map(Number); const a = S.arkas[ai], x = SSH[NARA[j].i]; if (a && x) { Object.assign(a, { uraian: x[0], satuan: x[1], harga: String(x[2]), max: x[2], rek: x[3], jenis: 'BJ', est: false }); render(); toast('Honor narasumber: ' + NARA[j].t + ', ' + rp(x[2]) + ' per jam. Isi jumlah jam.'); } return; }
+  if (d.hapusttd || d.tambahkeg || d.hapuskeg || d.pakai || d.isibaku || d.tambahbaris || d.tambahkode || d.salinbulan || d.hapusbaris || d.nara || t.id === 'btnTambahInd') tandai();
   if (d.hapusttd) { S.identitas[d.hapusttd] = ''; render(); return; }
   if (d.tambahkeg) { S.kegiatan.push({ id: nid('k'), pilihanId: d.tambahkeg, akarId: '', nama: '', implementasi: '', insp: '', biaya: true, aspek: 1, pj: '', waktu: '', kodeSaran: [] }); render(); return; }
   if (d.hapuskeg) { if (!confirmRingan('Hapus kegiatan ini beserta rincian ARKAS-nya?')) return; S.kegiatan = S.kegiatan.filter(k => k.id !== d.hapuskeg); S.arkas = S.arkas.filter(a => a.kegiatanId !== d.hapuskeg); render(); return; }
