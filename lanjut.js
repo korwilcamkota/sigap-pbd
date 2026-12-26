@@ -230,9 +230,13 @@ function render() {
   if (!S.rapor) { v.innerHTML = `<h1>Langkah 6 · Analisis Lanjutan</h1><div class="notice warn">Unggah file Rapor terlebih dahulu di Langkah 2.</div>`; return; }
   const L = ensure(); const full = L.tampil === 'semua';
   const modeBtn = `<div class="modebar"><span class="small">${full ? 'Menampilkan semua bagian.' : 'Versi ringkas: hanya bagian yang perlu diisi sekolah.'}</span> <button class="btn sm" type="button" data-lanjutmode="${full ? 'ringkas' : 'semua'}">${full ? 'Tampilkan versi ringkas' : 'Tampilkan semua bagian'}</button></div>`;
-  let h = `<h1>Langkah 6 · Analisis Lanjutan</h1>
+  const h0 = `<h1>Langkah 6 · Analisis Lanjutan</h1>
   <p class="lead">${full ? 'Bagian ini melengkapi laporan PBD: profil, pemetaan 8 SNP, SWOT, SPMI, rekomendasi program, program kerja kepala sekolah, dan 7 KAIH. Isian awal disusun otomatis dari data Rapor dan pilihan di langkah sebelumnya. <b>Klik pilihan yang sesuai kondisi sekolah</b>; gunakan kotak “Lainnya” bila pilihan belum ada.' : 'Cukup <b>klik pilihan yang sesuai kondisi sekolah</b> pada tiga bagian di bawah ini. Bagian lain laporan (8 SNP, target program, program kepala sekolah, 7 KAIH, saran) <b>sudah terisi otomatis dari data Rapor</b> dan boleh dibiarkan.'}</p>${modeBtn}`;
-
+  v.innerHTML = h0 + badan(full, false);
+}
+/* isi bagian Analisis Lanjutan; embed = disisipkan di halaman Lengkapi (alur ringkas) */
+function badan(full, embed) {
+  const g = G(); const S = g.S; const L = ensure(); let h = '';
   h += `<div class="card sec"><h2>${full ? 'A' : '1'}. Profil sekolah</h2>
     <div class="q">Lingkungan sekolah <span class="small">(pilih 1–2)</span></div>${chips('lanjut.profil.lingk', strOpts(OPSI.lingk), L.profil.lingk)}${lainInput('lingk')}
     <div class="q">Pekerjaan orang tua yang dominan</div>${chips('lanjut.profil.ortu', strOpts(OPSI.ortu), L.profil.ortu, { radio: true })}${lainInput('ortu', 'Lainnya (isi sendiri)')}
@@ -296,16 +300,16 @@ function render() {
       <li>Program kerja kepala sekolah: ${L.kepsek.prog.map(i => esc(OPSI.kepsek[i].n)).join(', ') || '–'}.</li>
       <li>Program 7 KAIH: ${L.kaih.prog.map(i => esc(OPSI.kaih[i].n)).join(', ') || '–'}.</li>
       <li>Saran: ${L.saran.map(esc).join(', ') || '–'}.</li></ul>
-      <button class="btn sm" type="button" data-lanjutmode="semua">Lihat atau ubah semua bagian</button></div>`;
+      ${embed ? '<button class="btn sm" type="button" data-mode="rinci" data-ke="5">Lihat atau ubah semua bagian (mode rinci)</button>' : '<button class="btn sm" type="button" data-lanjutmode="semua">Lihat atau ubah semua bagian</button>'}</div>`;
   }
-  v.innerHTML = h;
+  return h;
 }
 
 /* pilihan chip */
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || t.dataset.chip == null) return;
   e.stopImmediatePropagation();
-  { const S = G().S; if (!S.sentuh) S.sentuh = {}; S.sentuh[5] = true; }
+  G().tandai();
   const g = G(); const ks = t.dataset.chip.split('.'); let o = g.S;
   for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; }
   const last = ks[ks.length - 1]; let val = t.value;
@@ -320,5 +324,5 @@ document.addEventListener('click', e => {
   const g = G(); ensure().tampil = b.dataset.lanjutmode; g.render(); window.scrollTo(0, 0);
 });
 
-window.SIGAP_LANJUT = { OPSI, ensure, render, snpRingkas, swotTeks, strategi, rekRows, kepsekRows, kaihRows, saranTeks, lainList };
+window.SIGAP_LANJUT = { OPSI, ensure, render, htmlRingkas: () => badan(false, true), snpRingkas, swotTeks, strategi, rekRows, kepsekRows, kaihRows, saranTeks, lainList };
 })();

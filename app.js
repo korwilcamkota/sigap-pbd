@@ -200,16 +200,37 @@ function hitung() {
 
 /* ---------------- render ---------------- */
 const view = () => $('#view');
+/* Alur ringkas (bawaan): Identitas → Rapor → Lengkapi → Laporan. Alur rinci: 7 langkah lengkap. */
+const STEPS_R = ['Identitas', 'Rapor', 'Lengkapi', 'Laporan & Unduh'];
+const ringkasMode = () => (S.mode || 'ringkas') === 'ringkas';
+const stepR = () => Math.max(0, Math.min(STEPS_R.length - 1, +S.stepR || 0));
 function render() {
   $('#versi').textContent = 'v' + D.versi;
   $('#steps').innerHTML = stepsHtml();
-  $('#btnPrev').style.visibility = S.step ? 'visible' : 'hidden';
-  $('#btnNext').style.visibility = S.step < STEPS.length - 1 ? 'visible' : 'hidden';
-  [rIdentitas, rRapor, rIdentifikasi, rRKJP, rARKAS, () => window.SIGAP_LANJUT.render(), rLaporan][S.step]();
-  const h1 = view().querySelector('h1'); if (h1 && S.step < 6) h1.insertAdjacentHTML('afterend', `<div id="kurang">${kurangHtml()}</div>`);
+  const R_ = ringkasMode(), n = R_ ? STEPS_R.length : STEPS.length, cur = R_ ? stepR() : S.step;
+  $('#btnPrev').style.visibility = cur ? 'visible' : 'hidden';
+  $('#btnNext').style.visibility = cur < n - 1 ? 'visible' : 'hidden';
+  if (R_) [rIdentitas, rRapor, rLengkapi, rLaporan][cur]();
+  else [rIdentitas, rRapor, rIdentifikasi, rRKJP, rARKAS, () => window.SIGAP_LANJUT.render(), rLaporan][S.step]();
+  const h1 = view().querySelector('h1');
+  if (h1 && cur < n - 1) h1.insertAdjacentHTML('afterend', `<div id="kurang">${kurangHtml()}</div>`);
+  if (h1 && !R_) h1.insertAdjacentHTML('afterend', `<div class="modebar rinci"><span class="small">Mode rinci: semua langkah ditampilkan.</span> <button class="btn sm" type="button" data-mode="ringkas">Kembali ke alur ringkas</button></div>`);
   save();
 }
+/* langkah-langkah rinci yang dicakup oleh setiap langkah ringkas, untuk penanda kekurangan */
+const CAKUP_R = [[0], [1], [4, 5], []];
+function kurangNow() {
+  if (ringkasMode()) { const c = stepR(); return disentuh(kunciR(c)) ? CAKUP_R[c].flatMap(i => kurang(i)) : null; }
+  return disentuh(S.step) && S.step < 6 ? kurang(S.step) : null;
+}
+const kunciR = c => c === 2 ? 'L' : c;
+function gantiMode(m, ke) {
+  if (m === 'rinci') { const c = stepR(); S.step = ke != null ? +ke : [0, 1, 2, 6][c]; S.mode = 'rinci'; }
+  else { const st = S.step; S.stepR = st <= 1 ? st : st === 6 ? 3 : 2; S.mode = 'ringkas'; }
+  render(); window.scrollTo(0, 0);
+}
 function stepsHtml() {
+  if (ringkasMode()) return STEPS_R.map((s, i) => { const n = disentuh(kunciR(i)) ? CAKUP_R[i].flatMap(j => kurang(j)).length : 0; return `<button type="button" class="step ${i === stepR() ? 'on' : ''} ${i < stepR() ? 'done' : ''}" data-gor="${i}"><b>Langkah ${i + 1}${n ? ` <span class="badge" title="${n} data utama belum lengkap">${n}</span>` : ''}</b>${s}</button>`; }).join('');
   return STEPS.map((s, i) => { const n = i < 6 && disentuh(i) ? kurang(i).length : 0; return `<button type="button" class="step ${i === S.step ? 'on' : ''} ${i < S.step ? 'done' : ''}" data-go="${i}"><b>Langkah ${i + 1}${n ? ` <span class="badge" title="${n} isian belum lengkap">${n}</span>` : ''}</b>${s}</button>`; }).join('');
 }
 /* ---------- daftar isian yang belum lengkap per langkah ---------- */
@@ -257,10 +278,10 @@ function kurang(step) {
 }
 function pendek(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
 function disentuh(step) { return !!(S.sentuh && S.sentuh[step]); }
-function tandai() { if (!S.sentuh) S.sentuh = {}; S.sentuh[S.step] = true; }
+function tandai() { if (!S.sentuh) S.sentuh = {}; S.sentuh[ringkasMode() ? kunciR(stepR()) : S.step] = true; }
 function kurangHtml() {
-  if (!disentuh(S.step)) return ''; // tidak tampil sebelum pengguna mulai mengisi langkah ini
-  const L = kurang(S.step);
+  const L = kurangNow();
+  if (!L) return ''; // tidak tampil sebelum pengguna mulai mengisi langkah ini
   if (!L.length) return '<div class="kurang ok">✓ Data utama di langkah ini sudah lengkap.</div>';
   return `<details class="kurang" open><summary>Data utama yang belum lengkap (${L.length})</summary><ul>${L.slice(0, 12).map(k => `<li><span>${esc(k.t)}</span> <button class="btn sm" type="button" data-perbaiki="${k.go}" data-sel="${esc(k.sel)}">Perbaiki</button></li>`).join('')}</ul>${L.length > 12 ? `<div class="small">dan ${L.length - 12} lainnya.</div>` : ''}</details>`;
 }
@@ -373,6 +394,15 @@ function tabelInd() {
 
 function autoCard() {
   const A = S.autoInfo; const n5 = kurang(4).length, n6 = kurang(5).length;
+  if (ringkasMode()) {
+    if (!A) return `<div class="card autocard"><h3>Susun otomatis</h3><p>Rencana disusun otomatis dari data Rapor. Klik tombol di bawah bila belum tersusun.</p><button class="btn primary" id="btnAuto" type="button">Susun Otomatis</button></div>`;
+    return `<div class="card autocard done"><h3>Rencana sudah tersusun otomatis</h3><ul class="small">
+      <li>${A.p} indikator prioritas beserta akar masalahnya.</li>
+      <li>${S.kegiatan.length} kegiatan benahi dan ${S.arkas.length} baris rincian ARKAS dengan harga SSH.</li>
+      <li>Analisis lanjutan (8 SNP, SWOT, program kepala sekolah, 7 KAIH) terisi dari data.</li></ul>
+      <p class="small">Langkah berikutnya: <b>lengkapi jumlah belanja, asal narasumber, dan kondisi sekolah</b> di satu halaman.</p>
+      <div class="row-actions"><button class="btn primary" type="button" data-gor="2">Lanjut: Lengkapi Data</button><button class="btn" type="button" data-mode="rinci" data-ke="2">Periksa/ubah secara rinci</button></div></div>`;
+  }
   if (!A) return `<div class="card autocard"><h3>Susun otomatis</h3><p>Satu klik untuk menyusun <b>Langkah 3 sampai 6</b> dari data Rapor: indikator prioritas, akar masalah, kegiatan benahi, contoh rincian ARKAS dengan harga SSH, dan analisis lanjutan. Setelah itu Anda tinggal <b>memeriksa dan melengkapi</b> isian yang ditandai.</p><button class="btn primary" id="btnAuto" type="button">Susun Otomatis</button></div>`;
   return `<div class="card autocard done"><h3>Hasil susun otomatis</h3><ul class="small">
     <li>Langkah 3: ${A.p} indikator prioritas beserta akar masalahnya.</li>
@@ -380,6 +410,27 @@ function autoCard() {
     <li>Langkah 5: ${S.arkas.length} baris rincian ARKAS. ${n5 ? `<b>${n5} isian perlu dilengkapi</b>, terutama jumlah dan asal narasumber.` : 'Semua baris sudah lengkap.'}</li>
     <li>Langkah 6: terisi otomatis. ${n6 ? `<b>${n6} pilihan</b> perlu diklik (profil, peluang/ancaman, SPMI).` : 'Sudah lengkap.'}</li></ul>
     <div class="row-actions"><button class="btn primary" type="button" data-go="2">Mulai periksa dari Langkah 3</button>${n5 ? '<button class="btn" type="button" data-go="4">Langsung ke Langkah 5</button>' : ''}<button class="btn sm" id="btnAuto" type="button" title="Melengkapi bagian yang masih kosong tanpa menghapus isian">Susun ulang bagian kosong</button></div></div>`;
+}
+function rLengkapi() {
+  let h = `<h1>Langkah 3 · Lengkapi Data</h1>`;
+  if (!S.rapor) { view().innerHTML = h + `<div class="notice warn">Unggah file Rapor terlebih dahulu di Langkah 2.</div>`; return; }
+  if (!S.autoInfo && !S.arkas.length) { susunOtomatis(); }
+  h += `<p class="lead">Halaman ini berisi <b>semua yang perlu diisi sekolah</b>. Indikator prioritas, akar masalah, kegiatan benahi, dan kode ARKAS sudah disusun otomatis dari data Rapor.</p>
+  <div class="layout5"><div>
+  <div class="card"><h2>A. Rincian belanja (ARKAS)</h2><p class="small">Isi <b>jumlah</b> dan <b>bulan</b> setiap baris. Untuk honor narasumber, klik asal narasumbernya. Ketik di kolom uraian bila ingin mengganti barang/jasa dari SSH ${esc((window.SIGAP_SSH || {}).versi || '')}.</p>`;
+  const keg = S.kegiatan.filter(k => k.biaya);
+  if (!keg.length) h += `<div class="notice">Tidak ada kegiatan yang membutuhkan biaya.</div>`;
+  keg.forEach(k => {
+    const p = S.pilihan.find(x => x.id === k.pilihanId) || {}; const rows = S.arkas.filter(a => a.kegiatanId === k.id);
+    h += `<div class="lkeg"><div class="small">${esc(p.kode || '')} · ${esc(ASPEK[k.aspek] || '')}</div><h3>${esc(pendek(k.nama || '(kegiatan belum diberi nama)', 160))}</h3>`;
+    if (!rows.length) h += `<div class="kodehead"><select data-gantikode="${esc(k.id)}" data-lama="" aria-label="Kode ARKAS">${kodeOptions('', k.kodeSaran || [])}</select></div><div class="small">Pilih kode ARKAS untuk kegiatan ini; rincian contoh akan terisi.</div>`;
+    else h += `<div class="tbl-wrap rtw"><table class="rt"><thead><tr><th>Uraian (barang/jasa)</th><th>Bulan</th><th class="num">Jumlah</th><th>Satuan</th><th class="num">Harga satuan</th><th class="num">Total</th><th></th></tr></thead><tbody>${rows.map(a => barisHtml(a)).join('')}</tbody></table></div>`;
+    h += `</div>`;
+  });
+  h += `</div><div class="card"><h2>B. Kondisi sekolah</h2><p class="small">Klik pilihan yang sesuai. Bagian lain analisis sudah terisi otomatis.</p></div>${window.SIGAP_LANJUT.htmlRingkas()}`;
+  h += `<div class="card"><h3>Ingin menyesuaikan lebih jauh?</h3><p class="small">Mengganti indikator, akar masalah, refleksi, kegiatan benahi, kode ARKAS, atau bagian analisis lainnya dapat dilakukan di mode rinci. Semua isian tetap tersimpan.</p><button class="btn" type="button" data-mode="rinci" data-ke="2">Periksa/ubah secara rinci</button></div>`;
+  h += `</div><aside class="side"><div class="card rambu" id="rambu">${rambuHtml()}</div></aside></div>`;
+  view().innerHTML = h;
 }
 function rIdentifikasi() {
   if (!S.rapor) { view().innerHTML = `<h1>Langkah 3 · Identifikasi & Refleksi</h1><div class="notice warn">Unggah file Rapor terlebih dahulu di Langkah 2.</div>`; return; }
@@ -571,8 +622,9 @@ function cekAkhir() {
 }
 function rLaporan() {
   const L = cekAkhir();
-  view().innerHTML = `<h1>Langkah 7 · Laporan dan Unduhan</h1>
+  view().innerHTML = `<h1>Langkah ${ringkasMode() ? 4 : 7} · Laporan dan Unduhan</h1>
   <p class="lead">Periksa daftar berikut, lalu unduh dokumen. Kirim <b>Laporan Word</b> dan <b>File Kerja</b> kepada pengawas. Saat membuka Laporan di Word, jika muncul pertanyaan <i>“update the fields?”</i>, klik <b>Yes/Ya</b> agar nomor halaman di daftar isi terisi.</p>
+  ${ringkasMode() ? `<div class="notice">Ingin memeriksa indikator, akar masalah, kegiatan, atau kode ARKAS secara rinci? <button class="btn sm" type="button" data-mode="rinci" data-ke="2">Buka mode rinci</button></div>` : ''}
   <div class="card"><h3>Pemeriksaan</h3><ul class="chk">${L.map(x => `<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul></div>
   <div class="card"><h3>Pratinjau</h3><p class="small">Baca isi laporan di layar sebelum diunduh. Jika ada yang kurang, kembali ke langkah terkait lalu buka pratinjau lagi.</p><div class="dl"><button class="btn" id="pvLaporan" type="button">Pratinjau Laporan PBD<small>Sampul, pengesahan, kata pengantar, daftar isi, BAB I–X</small></button><button class="btn" id="pvLampiran" type="button">Pratinjau RKJP dan ARKAS<small>Lampiran tabel</small></button></div></div>
   <div class="card"><h3>Unduh</h3><div class="dl">
@@ -663,7 +715,9 @@ document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-go]'); if (!t) return;
   const d = t.dataset;
   if (d.go != null) { S.step = +d.go; render(); window.scrollTo(0, 0); return; }
-  if (d.perbaiki != null) { const st = +d.perbaiki; if (st !== S.step) { S.step = st; render(); } sorot(d.sel); return; }
+  if (d.gor != null) { S.stepR = +d.gor; render(); window.scrollTo(0, 0); return; }
+  if (d.mode) { gantiMode(d.mode, d.ke); return; }
+  if (d.perbaiki != null) { const st = +d.perbaiki; if (!ringkasMode() && st !== S.step) { S.step = st; render(); } sorot(d.sel); return; }
   if (d.nara) { const [ai, j] = d.nara.split('|').map(Number); const a = S.arkas[ai], x = SSH[NARA[j].i]; if (a && x) { Object.assign(a, { uraian: x[0], satuan: x[1], harga: String(x[2]), max: x[2], rek: x[3], jenis: 'BJ', est: false }); render(); toast('Honor narasumber: ' + NARA[j].t + ', ' + rp(x[2]) + ' per jam. Isi jumlah jam.'); } return; }
   if (d.hapusttd || d.tambahkeg || d.hapuskeg || d.pakai || d.isibaku || d.tambahbaris || d.tambahkode || d.salinbulan || d.hapusbaris || d.nara || t.id === 'btnTambahInd') tandai();
   if (d.hapusttd) { S.identitas[d.hapusttd] = ''; render(); return; }
@@ -676,8 +730,8 @@ document.addEventListener('click', e => {
   if (d.salinbulan) { const a = S.arkas[+d.salinbulan]; const c = Object.assign({}, a, { id: nid('a'), bulan: '' }); S.arkas.splice(+d.salinbulan + 1, 0, c); render(); return; }
   if (d.hapusbaris) { S.arkas.splice(+d.hapusbaris, 1); render(); return; }
   switch (t.id) {
-    case 'btnNext': S.step = Math.min(STEPS.length - 1, S.step + 1); render(); window.scrollTo(0, 0); break;
-    case 'btnPrev': S.step = Math.max(0, S.step - 1); render(); window.scrollTo(0, 0); break;
+    case 'btnNext': if (ringkasMode()) S.stepR = Math.min(STEPS_R.length - 1, stepR() + 1); else S.step = Math.min(STEPS.length - 1, S.step + 1); render(); window.scrollTo(0, 0); break;
+    case 'btnPrev': if (ringkasMode()) S.stepR = Math.max(0, stepR() - 1); else S.step = Math.max(0, S.step - 1); render(); window.scrollTo(0, 0); break;
     case 'btnTambahInd': { const k = $('#tambahInd').value; if (!k) return; S.pilihan.push({ id: nid('p'), kode: k, sumber: 'manual', akar: akarOtomatis(k), refleksi: '' }); render(); break; }
     case 'btnSimpan': case 'dlKerja': simpanKerja(); break;
     case 'btnBuka': $('#fileKerja').click(); break;
@@ -699,10 +753,11 @@ async function muatRapor(f) {
     const R = await bacaRapor(f);
     const ganti = S.rapor && S.rapor.nama !== R.nama;
     S.rapor = R;
-    if (ganti || !S.pilihan.length) { S.pilihan = []; S.kegiatan = []; S.arkas = []; }
+    if (ganti || !S.pilihan.length) { S.pilihan = []; S.kegiatan = []; S.arkas = []; S.autoInfo = null; if (S.lanjut) S.lanjut.init = {}; }
     if (!S.identitas.nama && R.nama) S.identitas.nama = R.nama;
     if (!S.pilihan.length) pilihPrioritas(R);
-    render(); toast(`Rapor ${R.nama} terbaca: ${indSD().length} indikator.`);
+    if (ringkasMode() && !S.arkas.length) susunOtomatis();
+    render(); toast(`Rapor ${R.nama} terbaca: ${indSD().length} indikator.${ringkasMode() && S.autoInfo ? ' Rencana sudah tersusun otomatis.' : ''}`);
   } catch (e) { console.error(e); toast(e.message || 'File tidak dapat dibaca.'); }
 }
 function simpanKerja() {
@@ -739,7 +794,7 @@ document.addEventListener('dragover', e => { const d = e.target.closest && e.tar
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) muatRapor(f); } });
 
-window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir, render, save, esc };
+window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir, render, save, esc, tandai };
 render();
 if (lepasAwal) { save(); setTimeout(() => toast(`${lepasAwal} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}`), 400); }
 })();
