@@ -238,3 +238,8 @@ input.lain{width:100%;margin-top:6px;font-size:.88rem}
 .lkeg:first-of-type{border-top:0}
 .lkeg h3{margin:2px 0 8px;font-size:1rem}
 .modebar.rinci{background:#f3f7fd;border:1px dashed #7ea2d8;border-radius:8px;padding:6px 10px}
+.opsional summary{cursor:pointer;list-style:revert}
+.opsional summary h3{display:inline;margin:0}
+.sd{display:flex;gap:6px;align-items:center;margin-top:4px;color:#5b6b80}
+.sd select{padding:2px 4px;font-size:.8rem;width:auto}
+label.btn{cursor:pointer}

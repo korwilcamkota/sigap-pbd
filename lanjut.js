@@ -89,6 +89,16 @@ function ensure() {
     else if (/^D\./.test(p.kode)) u.push('Survei lingkungan belajar internal');
     L.rek[p.id] = { target: t, ukur: u };
   });
+  /* RKJM 4 tahun: program per indikator prioritas, target awal = skor Rapor + 3 poin/tahun (skala 0–10: +0,3) */
+  if (!L.rkjm) L.rkjm = {};
+  pil.forEach(p => {
+    if (L.rkjm[p.id]) return;
+    const x = G().indByKode(p.kode) || {}; const base = x.skor == null ? null : +x.skor;
+    const kecil = base != null && base <= 10 && !x.persen, step = kecil ? 0.3 : 3, maks = kecil ? 10 : 100;
+    const t = [1, 2, 3, 4].map(y => base == null ? '' : String(Math.min(maks, Math.round((base + step * y) * 100) / 100)).replace('.', ','));
+    const akar = (p.akar || []).map(a => a.label.replace(/^[A-E]\.[\d.]+\s*/, '')).filter(Boolean);
+    L.rkjm[p.id] = { program: `Penguatan ${(x.nama || p.kode).toLowerCase()}${akar.length ? ' melalui perbaikan ' + akar.slice(0, 2).join(' dan ').toLowerCase() : ''}`, base: x.skorT || '', t, th: '1111' };
+  });
   if (!L.init.swot) { const a = swotAuto(); L.swot.S = a.S.slice(0, 5).map(x => x.kode); L.swot.W = a.W.slice(0, 6).map(x => x.kode); L.init.swot = true; }
   if (!L.init.kepsek && pil.length) {
     const prog = []; OPSI.kepsek.forEach((o, i) => { if (o.p.some(pre => pil.some(p => cocok(p.kode, pre)))) prog.push(i); });
@@ -273,6 +283,14 @@ function badan(full, embed) {
     <div class="q">Alat ukur</div>${chips(`lanjut.rek.${p.id}.ukur`, strOpts(OPSI.ukur), r.ukur)}${lainInput('rekU_' + p.id, 'Alat ukur lain (isi sendiri)')}</div>`; });
   h += `</div>`;
 
+  const T0 = +(S.identitas.tahun || new Date().getFullYear() + 1);
+  h += `<div class="card sec"><h2>D2. Rencana Kerja Jangka Menengah (RKJM) ${T0}–${T0 + 3}</h2><p class="small">Target awal disusun otomatis: skor Rapor ditambah 3 poin per tahun. Sesuaikan dengan kesepakatan tim, lalu centang tahun pelaksanaan program.</p>`;
+  S.pilihan.forEach(p => { const x = g.indByKode(p.kode) || {}; const r = L.rkjm[p.id]; if (!r) return;
+    h += `<div class="snp"><div class="snp-h"><b>${esc(p.kode)} ${esc(x.nama || '')}</b> <span class="small">skor awal ${esc(r.base || '–')}</span></div>
+      <div class="field"><label>Program RKJM</label><textarea data-p="lanjut.rkjm.${p.id}.program" style="min-height:44px">${esc(r.program)}</textarea></div>
+      <div class="grid rkjm">${[0, 1, 2, 3].map(n => `<div class="field"><label>Target ${T0 + n}</label><input type="text" inputmode="decimal" data-p="lanjut.rkjm.${p.id}.t.${n}" value="${esc(r.t[n])}"><label class="small"><input type="checkbox" data-rkjmth="${p.id}|${n}" ${r.th[n] === '1' ? 'checked' : ''}> dilaksanakan</label></div>`).join('')}</div></div>`; });
+  h += `</div>`;
+
   h += `<div class="card sec"><h2>E. Program kerja kepala sekolah</h2><p class="small">Pilih 3–5 program. Program yang berkaitan dengan indikator prioritas sudah dicentang.</p>
     ${chips('lanjut.kepsek.prog', OPSI.kepsek.map((o, i) => [String(i), o.n, o.p.length ? 'Acuan: ' + o.p.join(', ') : 'Acuan: semua prioritas']), L.kepsek.prog.map(String))}${lainInput('kepsek')}
     ${L.kepsek.prog.length ? `<div class="q">Waktu pelaksanaan</div><div class="grid">${L.kepsek.prog.map(i => `<div class="field"><label>${esc(OPSI.kepsek[i].n)}</label><select data-p="lanjut.kepsek.waktu.${i}">${OPSI.waktu.map(w => `<option ${(L.kepsek.waktu[i] || 'Sepanjang tahun') === w ? 'selected' : ''}>${w}</option>`).join('')}</select></div>`).join('')}</div>` : ''}
@@ -296,7 +314,7 @@ function badan(full, embed) {
     const sn = snpRingkas(); const nPerbaikan = sn.filter(x => x.status === 'Perlu perbaikan').length;
     h += `<div class="card sec auto"><h2>Sudah terisi otomatis</h2><ul class="small">
       <li>Pemetaan 8 SNP: ${nPerbaikan} standar perlu perbaikan, kondisi dianggap sesuai data Rapor.</li>
-      <li>Target dan alat ukur untuk ${S.pilihan.length} indikator prioritas.</li>
+      <li>Target dan alat ukur untuk ${S.pilihan.length} indikator prioritas, serta RKJM 4 tahun (target +3 poin per tahun).</li>
       <li>Program kerja kepala sekolah: ${L.kepsek.prog.map(i => esc(OPSI.kepsek[i].n)).join(', ') || '–'}.</li>
       <li>Program 7 KAIH: ${L.kaih.prog.map(i => esc(OPSI.kaih[i].n)).join(', ') || '–'}.</li>
       <li>Saran: ${L.saran.map(esc).join(', ') || '–'}.</li></ul>
@@ -319,10 +337,19 @@ document.addEventListener('change', e => {
   const y = window.scrollY; g.render(); window.scrollTo(0, y);
 }, true);
 
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.rkjmth) return;
+  const [pid, n] = t.dataset.rkjmth.split('|'); const r = (ensure().rkjm || {})[pid]; if (!r) return;
+  const a = r.th.split(''); a[+n] = t.checked ? '1' : '0'; r.th = a.join(''); G().tandai(); G().save();
+});
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-lanjutmode]'); if (!b) return;
   const g = G(); ensure().tampil = b.dataset.lanjutmode; g.render(); window.scrollTo(0, 0);
 });
 
-window.SIGAP_LANJUT = { OPSI, ensure, render, htmlRingkas: () => badan(false, true), snpRingkas, swotTeks, strategi, rekRows, kepsekRows, kaihRows, saranTeks, lainList };
+function rkjmRows() {
+  const g = G(); const L = ensure();
+  return g.S.pilihan.map(p => ({ p, x: g.indByKode(p.kode) || {}, r: L.rkjm[p.id] })).filter(o => o.r);
+}
+window.SIGAP_LANJUT = { OPSI, ensure, render, rkjmRows, htmlRingkas: () => badan(false, true), snpRingkas, swotTeks, strategi, rekRows, kepsekRows, kaihRows, saranTeks, lainList };
 })();

@@ -8,6 +8,7 @@ Alamat: https://korwilcamkota.github.io/sigap-pbd/
 - Rambu BOSP sesuai Permendikdasmen 8/2026: buku minimal 10%, sarpras maksimal 20%, honor maksimal 20% (negeri) / 40% (swasta).
 - Kode kegiatan sesuai Kode Referensi ARKAS 4; harga dan kode rekening sesuai SSH Kudus 2027.
 - LKS tidak dianggarkan. Konsumsi hanya minuman/kudapan kemasan dari SSH dengan syarat ketat: pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua (kebijakan Korwilcam Kota).
+- Cara kerja yang diadaptasi dari aplikasi SIPBD (v1.8): unduh **file Rapor PBD resmi terisi** (lembar "3. Lembar Kerja RKJP" dan "4. Lembar Kerja ARKAS" diisi langsung di file Rapor asli, termasuk nama satuan, NPSN, tempat/tanggal, nama kepala sekolah, dan ketua komite), **sumber dana per baris** ARKAS (rambu BOSP hanya menghitung BOS Reguler), **RKJM 4 tahun** (target awal skor Rapor + 3 poin per tahun), identitas opsional (komite, bendahara, tim penyusun, visi/misi/tujuan, tanggal verifikasi), serta bagian laporan tambahan: lembar verifikasi pengawas, RKJM, rencana anggaran per sumber dana, rencana monitoring dan evaluasi 3 tahap dengan tabel perubahan skor, glosarium, dan daftar pustaka.
 - Alur ringkas (v1.7, bawaan): Identitas → Rapor (rencana tersusun otomatis) → Lengkapi (satu halaman: jumlah/bulan belanja, asal narasumber, profil, peluang/ancaman, SPMI) → Laporan. Mode rinci 7 langkah tetap tersedia lewat tombol "Periksa/ubah secara rinci".
 - Kemudahan (v1.6): tombol Susun Otomatis (Langkah 3–6 dari data Rapor), tombol asal narasumber untuk honor, panel "Yang belum lengkap" dengan tombol Perbaiki di setiap langkah, dan Analisis Lanjutan versi ringkas.
 - Analisis Lanjutan (v1.3): profil sekolah, pemetaan 8 SNP, SWOT, rekomendasi program, program kerja kepala sekolah, 7 KAIH, SPMI, dan saran. Pilihan klik dengan kotak "Lainnya"; isian awal otomatis dari data Rapor.
@@ -22,10 +23,11 @@ Isi folder:
 | `app.js` | Langkah 1–5 dan 7, perhitungan rambu |
 | `lanjut.js` | Langkah 6 Analisis Lanjutan (opsi, SNP, SWOT, SPMI, program kepala sekolah) |
 | `export.js` | Pembuatan file Word dan Excel |
+| `rapor-terisi.js` | Pengisian lembar RKJP dan ARKAS di file Rapor PBD asli |
 | `data.js` | Data acuan: kode ARKAS, rincian belanja baku, padanan kegiatan, padanan indikator |
-| `ssh.js` | SSH Kabupaten Kudus 2027 dari Manajemen Aplikasi RKAS (4.959 item barang/jasa dan modal, harga maksimal, kode rekening). Ganti file ini bila SSH tahun baru terbit. |
-| `lib/` | Pustaka ExcelJS 4.4.0 dan docx 8.5.0 (MIT) |
+| `ssh.js` | SSH Kabupaten Kudus 2027 dari Manajemen Aplikasi RKAS (8.484 item barang/jasa dan modal, harga maksimal, kode rekening). Ganti file ini bila SSH tahun baru terbit. |
+| `lib/` | Pustaka ExcelJS 4.4.0, docx 8.5.0, dan JSZip 3.10.1 (MIT) |
 
 Angka batas aturan BOSP ada di bagian `ATURAN` pada `app.js` dan bisa diubah jika juknis berganti.
 
-Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 1.2, Desember 2026.
+Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 1.8, Desember 2026.

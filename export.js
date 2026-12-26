@@ -16,6 +16,7 @@ const judul = t => t.split(' ').map((w, i) => (i && KECIL.has(w.toLowerCase())) 
 const romBab = t => String(t).replace(/BAB (\d+)/g, (m, n) => 'BAB ' + ROM[+n]);
 const NAVY = '16325C', HEAD = 'DCE4F0', SOFT = 'F2F5FA', EST = 'FFF4CE';
 const tgl = s => { try { const d = s ? new Date(s + 'T00:00:00') : new Date(); return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return s || ''; } };
+const tglX = s => tgl(s);
 const safeName = s => String(s || 'Sekolah').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, ' ');
 const RAMBU_T = { B: 'Buku', P: 'Sarpras', H: 'Honor' };
 const rpn = n => Math.round(n || 0).toLocaleString('id-ID');
@@ -43,7 +44,7 @@ function model(S, lampiranSaja) {
   const tbl = (head, rows, w, o = {}) => add(Object.assign({ t: 'tbl', head, rows, w }, o));
   const pg = c.pagu;
 
-  const idTbl = () => tbl(['Identitas', 'Keterangan'], [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Status', I.status === 'swasta' ? 'Swasta' : 'Negeri'], ['Jumlah murid / rombel', `${I.murid || '–'} murid / ${I.rombel || '–'} rombel`], ['Pagu BOSP Reguler', pg ? 'Rp' + rpn(pg) : '–'], ['Kepala sekolah', `${I.kepsek || '–'}${I.nipKepsek ? ' (NIP ' + I.nipKepsek + ')' : ''}`], ['Pengawas sekolah', `${I.pengawas || '–'}${I.nipPengawas ? ' (NIP ' + I.nipPengawas + ')' : ''}`], ['Sumber data', `${R.file}${R.diperbarui ? ' · ' + R.diperbarui : ''}`]], [2900, W_P - 2900], { size: 20 });
+  const idTbl = () => tbl(['Identitas', 'Keterangan'], [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Status', I.status === 'swasta' ? 'Swasta' : 'Negeri'], ['Jumlah murid / rombel', `${I.murid || '–'} murid / ${I.rombel || '–'} rombel`], ['Pagu BOSP Reguler', pg ? 'Rp' + rpn(pg) : '–'], ['Kepala sekolah', `${I.kepsek || '–'}${I.nipKepsek ? ' (NIP ' + I.nipKepsek + ')' : ''}`], ['Pengawas sekolah', `${I.pengawas || '–'}${I.nipPengawas ? ' (NIP ' + I.nipPengawas + ')' : ''}`], ...(I.komite ? [['Ketua komite sekolah', I.komite]] : []), ...(I.bendahara ? [['Bendahara BOS', `${I.bendahara}${I.nipBendahara ? ' (NIP ' + I.nipBendahara + ')' : ''}`]] : []), ['Sumber data', `${R.file}${R.diperbarui ? ' · ' + R.diperbarui : ''}`]], [2900, W_P - 2900], { size: 20 });
   if (lampiranSaja) {
     sec('P');
     add({ t: 'title', text: 'LAMPIRAN', size: 24 });
@@ -60,6 +61,22 @@ function model(S, lampiranSaja) {
     p(`Laporan Perencanaan Berbasis Data (PBD) dan Rancangan ARKAS Tahun Anggaran ${I.tahun} ${nama} yang disusun berdasarkan Rapor Pendidikan Tahun ${R.tahun} telah diperiksa dan disahkan.`, { just: true });
     tbl(['Uraian', 'Keterangan'], [['Nama sekolah', nama], ['NPSN', I.npsn || '–'], ['Indikator prioritas', `${S.pilihan.length} indikator (${S.pilihan.map(q => q.kode).join(', ')})`], ['Kegiatan benahi', `${S.kegiatan.length} kegiatan, ${S.kegiatan.filter(k => k.biaya).length} berbiaya`], ['Anggaran kegiatan benahi', 'Rp' + rpn(c.total) + (pg ? ` (${g.fmtPct(g.pct(c.total, pg))} dari pagu Rp${rpn(pg)})` : '')]], [3200, W_P - 3200], { size: 22 });
     add({ t: 'sign' });
+    add({ t: 'signOne', pos: 'C', lines: ['Mengetahui,', 'Ketua Komite Sekolah', I.komite || '(.............................)', ''] });
+    /* lembar verifikasi pengawas */
+    add({ t: 'hc', text: 'LEMBAR VERIFIKASI', pb: true });
+    p(`Lembar ini diisi pengawas sekolah saat memverifikasi Laporan PBD dan rancangan ARKAS ${nama} Tahun Anggaran ${I.tahun}. Kolom “Hasil cek aplikasi” terisi otomatis dari data yang dimasukkan sekolah; kolom penilaian dan catatan diisi pengawas.`, { just: true });
+    const vk = [
+      ['Indikator prioritas dipilih dari capaian Rapor Pendidikan', S.pilihan.length ? `${S.pilihan.length} indikator` : 'Belum ada'],
+      ['Akar masalah teridentifikasi untuk setiap prioritas', S.pilihan.every(q => (q.akar || []).length) ? 'Lengkap' : 'Belum lengkap'],
+      ['Kegiatan benahi menjawab akar masalah (RKJP)', `${S.kegiatan.length} kegiatan`],
+      ['Rincian ARKAS memakai kode referensi dan SSH Kudus', c.nonSSH ? `${c.nonSSH} baris di luar SSH` : 'Sesuai'],
+      ['Harga satuan tidak melebihi SSH', c.lewat ? `${c.lewat} baris melebihi` : 'Sesuai'],
+      ['Rambu BOSP (buku, sarpras, honor)', !pg ? 'Pagu belum diisi' : [c.P <= .2 * pg, c.H <= c.honorMax * pg].every(Boolean) ? 'Sesuai' + (c.B < .1 * pg ? '; buku dipenuhi dari belanja rutin' : '') : 'Ada yang melebihi'],
+      ['Tidak ada kegiatan yang dilarang', c.larang.length ? `${c.larang.length} baris` : 'Sesuai'],
+      ['Program kerja dan rencana evaluasi (SPMI)', lj && ((S.lanjut || {}).spmi || {}).tpmps ? 'Terisi' : 'Perlu dilengkapi']];
+    tbl(['No', 'Aspek verifikasi', 'Hasil cek aplikasi', 'Penilaian pengawas', 'Catatan'], vk.map((r, i) => [i + 1, r[0], r[1], '☐ Sesuai\n☐ Perbaiki', '']), [550, 3300, 2000, 1750, W_P - 7600], { size: 18 });
+    tbl(['Rekomendasi pengawas'], [['\n\n\n']], [W_P], { size: 20 });
+    add({ t: 'signOne', pos: 'R', lines: [`${I.tempat || 'Kudus'}, ${I.tglVerif ? tglX(I.tglVerif) : '.............................'}`, 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], ttd: 'ttdPengawas' });
     add({ t: 'hc', text: 'KATA PENGANTAR', pb: true });
     p(`Puji syukur ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat-Nya sehingga Laporan Perencanaan Berbasis Data (PBD) dan Rancangan ARKAS ${nama} Tahun Anggaran ${I.tahun} dapat diselesaikan.`, { just: true, indent: true });
     p(`Laporan ini disusun berdasarkan Rapor Pendidikan Tahun ${R.tahun} sebagai dasar penyusunan Rencana Kerja Jangka Pendek (RKJP) dan Rencana Kegiatan dan Anggaran Sekolah (RKAS). Isinya meliputi profil sekolah, analisis capaian Rapor Pendidikan dan pemetaan delapan Standar Nasional Pendidikan, identifikasi masalah dan akar masalah, analisis SWOT, rekomendasi program, RKJP, rancangan ARKAS, program kerja kepala sekolah, serta evaluasi melalui Sistem Penjaminan Mutu Internal.`, { just: true, indent: true });
@@ -96,6 +113,17 @@ function model(S, lampiranSaja) {
     if (ung.length) p(`Keunggulan dan program unggulan sekolah: ${daftar(ung.map(low1))}.`, { just: true });
     if (fas.length) p(`Fasilitas pendukung yang dimiliki: ${daftar(fas.map(low1))}.`, { just: true });
     if (!lingk.length && !ortu.length && !ung.length && !fas.length) p('Data lingkungan, keunggulan, dan fasilitas belum diisi sekolah pada Langkah Analisis Lanjutan.', { it: true });
+    const baris = t => String(t || '').split(/\n+/).map(x => x.replace(/^\s*[-•*\d.)]+\s*/, '').trim()).filter(Boolean);
+    if (I.visi || I.misi || I.tujuan) {
+      h2('Visi, misi, dan tujuan sekolah');
+      if (I.visi) { p([{ text: 'Visi: ', bold: true }, { text: I.visi.trim() }], { just: true }); }
+      if (baris(I.misi).length) { p('Misi:', { bold: true, keepNext: true }); list(baris(I.misi), true); }
+      if (baris(I.tujuan).length) { p('Tujuan:', { bold: true, keepNext: true }); list(baris(I.tujuan), true); }
+    }
+    if (baris(I.tim).length) {
+      h2('Tim penyusun');
+      tbl(['No', 'Nama', 'Jabatan dalam tim'], baris(I.tim).map((x, i) => { const m = x.split(/\s+[-–]\s+/); return [i + 1, m[0], m.slice(1).join(' – ') || '–']; }), [600, 4300, W_P - 4900], { size: 20 });
+    }
     h2('Gambaran umum capaian Rapor Pendidikan');
     tbl(['Baik', 'Sedang', 'Kurang', 'Tidak tersedia', 'Skor naik', 'Skor turun'], [[rk.Baik, rk.Sedang, rk.Kurang, rk['Tidak tersedia'], rk.naik, rk.turun]], Array(6).fill(Math.floor(W_P / 6)), { size: 20, center: true });
 
@@ -157,8 +185,15 @@ function model(S, lampiranSaja) {
 
     /* BAB 6 */
     h1('BAB 6 REKOMENDASI PROGRAM');
+    if (lj && lj.rkjmRows().length) h2('Program dan target per indikator prioritas');
     p('Setiap indikator prioritas dijabarkan menjadi program/kegiatan benahi dengan target dan alat ukur keberhasilan. Rincian pelaksanaan tercantum pada RKJP (BAB 7) dan pembiayaannya pada rancangan ARKAS (BAB 8).', { just: true });
     if (lj) tbl(['No', 'Prioritas', 'Program/kegiatan benahi', 'Target', 'Alat ukur', 'Penanggung jawab / waktu'], lj.rekRows().map((r, i) => [i + 1, `${r.p.kode} ${r.x.nama || ''}`, bul(r.keg), bul(r.target), bul(r.ukur), [r.pj, r.waktu].filter(Boolean).join('\n') || '–']), [600, 1600, 2600, 1550, 1550, W_P - 7900], { size: 17 });
+    if (lj && lj.rkjmRows().length) {
+      const T0 = +(I.tahun || 2027); const rr = lj.rkjmRows();
+      h2('Rencana Kerja Jangka Menengah (RKJM)');
+      p(`Program pada setiap indikator prioritas dirancang berkelanjutan selama empat tahun (${T0}–${T0 + 3}). Target tahunan disusun dari skor Rapor Pendidikan ${R.tahun} dan dievaluasi setiap tahun dengan Rapor Pendidikan terbaru. Tanda ✓ menunjukkan tahun pelaksanaan program.`, { just: true });
+      tbl(['No', 'Indikator prioritas', 'Program', 'Skor awal', ...[0, 1, 2, 3].map(n => String(T0 + n))], rr.map((o, i) => [i + 1, `${o.p.kode} ${o.x.nama || ''}`, g.istilah(o.r.program), o.r.base || '–', ...[0, 1, 2, 3].map(n => (o.r.t[n] || '–') + (o.r.th[n] === '1' ? ' ✓' : ''))]), [650, 1700, 2600, 900, 900, 900, 900, 900], { size: 18 });
+    }
   }
 
   /* RKJP & ARKAS (lanskap) */
@@ -179,15 +214,22 @@ function model(S, lampiranSaja) {
     const ks = S.kegiatan.filter(k => k.biaya && (k.aspek || 1) === asp); const rows = S.arkas.filter(a => ks.some(k => k.id === a.kegiatanId));
     if (!rows.length) return;
     aRows.push({ group: g.ASPEK[asp] }); let sub = 0;
-    ks.forEach(k => { const ar = S.arkas.filter(a => a.kegiatanId === k.id); if (ar.length) aRows.push({ group: 'Kegiatan benahi: ' + pendekK(g.istilah(k.nama)), sub: true }); ar.forEach((a, j) => { const t = g.num(a.jumlah) * g.num(a.harga); sub += t; aRows.push({ cells: [++no, a.kode, (D.codes[a.kode] || {}).u || '', a.uraian, a.bulan, a.jumlah, a.satuan, rpn(g.num(a.harga)) + (a.est ? '*' : '') + (a.max && g.num(a.harga) > a.max ? ' (>SSH)' : ''), rpn(t), (a.jenis === 'M' ? 'Modal' : 'Barang/Jasa') + (a.rek ? '\n' + a.rek : '') + (g.rambuKode(a.kode) ? '\n(' + RAMBU_T[g.rambuKode(a.kode)] + ')' : '') + (g.isKonsumsi(a) ? '\n(Konsumsi' + (a.syaratOK ? ', syarat ✓' : ', syarat belum dicentang') + ')' : '')], est: a.est || (a.max && g.num(a.harga) > a.max) }); }); });
+    ks.forEach(k => { const ar = S.arkas.filter(a => a.kegiatanId === k.id); if (ar.length) aRows.push({ group: 'Kegiatan benahi: ' + pendekK(g.istilah(k.nama)), sub: true }); ar.forEach((a, j) => { const t = g.num(a.jumlah) * g.num(a.harga); sub += t; aRows.push({ cells: [++no, a.kode, (D.codes[a.kode] || {}).u || '', a.uraian, a.bulan, a.jumlah, a.satuan, rpn(g.num(a.harga)) + (a.est ? '*' : '') + (a.max && g.num(a.harga) > a.max ? ' (>SSH)' : ''), rpn(t), (a.jenis === 'M' ? 'Modal' : 'Barang/Jasa') + (a.rek ? '\n' + a.rek : '') + (g.rambuKode(a.kode) ? '\n(' + RAMBU_T[g.rambuKode(a.kode)] + ')' : '') + (g.isKonsumsi(a) ? '\n(Konsumsi' + (a.syaratOK ? ', syarat ✓' : ', syarat belum dicentang') + ')' : '') + (g.isBOS(a) ? '' : '\nSumber: ' + a.sumber)], est: a.est || (a.max && g.num(a.harga) > a.max) }); }); });
     aRows.push({ cells: ['', 'Subtotal ' + g.ASPEK[asp], '', '', '', '', '', '', rpn(sub), ''], bold: true, fill: SOFT });
   });
-  aRows.push({ cells: ['', 'TOTAL KEGIATAN BENAHI', '', '', '', '', '', '', rpn(c.total), ''], bold: true, fill: HEAD });
+  aRows.push({ cells: ['', 'TOTAL KEGIATAN BENAHI', '', '', '', '', '', '', rpn(c.semua), ''], bold: true, fill: HEAD });
   tbl(['No', 'Kode', 'Kegiatan ARKAS', 'Uraian', 'Bulan', 'Jml', 'Satuan', 'Harga satuan (Rp)', 'Total (Rp)', 'Jenis belanja / rekening'], aRows, [560, 1250, 2100, 2450, 1200, 650, 1100, 1500, 1600, W_L - 12410], { size: 16, right: [5, 7, 8], estCol: 7 });
 
   /* penutup (potret) */
   sec('P');
-  if (lampiranSaja) h1('C. PEMENUHAN RAMBU BOSP'); else h2('Pemenuhan rambu BOSP');
+  if (c.nonBOS) {
+    if (lampiranSaja) h1('C. RENCANA ANGGARAN PER SUMBER DANA'); else h2('Rencana anggaran per sumber dana');
+    const sd = [['BOS Reguler', c.total], ...Object.entries(c.perSumber)];
+    tbl(['No', 'Sumber dana', 'Jumlah (Rp)', 'Persentase'], [...sd.map((x, i) => [i + 1, x[0], rpn(x[1]), g.fmtPct(g.pct(x[1], c.semua))]), { cells: ['', 'Jumlah', rpn(c.semua), '100%'], bold: true, fill: SOFT }], [600, 3600, 2000, W_P - 6200], { size: 20, right: [2, 3] });
+    p('Rambu BOSP di bawah ini hanya menghitung belanja yang bersumber dari BOS Reguler.', { it: true, size: 19 });
+    add({ t: 'gap' });
+  }
+  if (lampiranSaja) h1((c.nonBOS ? 'D' : 'C') + '. PEMENUHAN RAMBU BOSP'); else h2('Pemenuhan rambu BOSP');
   const pp = v => pg ? g.fmtPct(g.pct(v, pg)) : '–'; const st = (ok, t) => ok ? 'Sesuai' : t;
   tbl(['Aturan', 'Batas', 'Rencana dari kegiatan benahi', 'Persentase', 'Keterangan'], [
     ['Penyediaan buku', 'Minimal 10%', 'Rp' + rpn(c.B), pp(c.B), !pg ? '–' : c.B >= .1 * pg ? 'Sudah memenuhi' : 'Kurang Rp' + rpn(.1 * pg - c.B) + ', dipenuhi dari belanja buku rutin'],
@@ -241,7 +283,46 @@ function model(S, lampiranSaja) {
       'Kepala sekolah memantau pelaksanaan kegiatan benahi melalui observasi kelas, refleksi guru, dan bukti hasil belajar murid.',
       'Pengawas sekolah melakukan pemantauan, penilaian, dan pembinaan (3P) atas pelaksanaan rencana.',
       'Mengevaluasi dampak kegiatan dengan membandingkan capaian pada Rapor Pendidikan tahun berikutnya.'], true);
+    h2('10.5 Rencana monitoring dan evaluasi');
+    p('Pelaksanaan RKJP dipantau dalam tiga tahap. Kolom realisasi dan catatan diisi sekolah pada saat monitoring.', { just: true });
+    tbl(['Tahap', 'Waktu', 'Fokus monitoring', 'Realisasi', 'Catatan / tindak lanjut'], [
+      ['Tahap 1', 'Maret–April', 'Kesiapan pelaksanaan kegiatan benahi, penyerapan dana tahap 1, dan perubahan awal praktik pembelajaran', '', ''],
+      ['Tahap 2', 'Juli–Agustus', 'Ketercapaian kegiatan semester 1, penggunaan dana tahap 1 minimal 50%, dan penyesuaian rencana semester 2', '', ''],
+      ['Tahap 3', 'November–Desember', 'Ketercapaian target tahunan, bukti hasil belajar murid, dan bahan PBD tahun berikutnya', '', '']], [1050, 1450, 3200, 1500, W_P - 7200], { size: 18 });
+    const ubA = g.indSD().filter(i => i.delta != null && Math.abs(i.delta) >= 3);
+    const ub = [...ubA.filter(i => i.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 8), ...ubA.filter(i => i.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 8)];
+    if (ub.length) {
+      p(`Sebagai bahan evaluasi awal, ${ubA.length} indikator berubah sedikitnya 3 poin dibandingkan Rapor Pendidikan tahun sebelumnya. Tabel berikut memuat paling banyak delapan penurunan dan delapan kenaikan terbesar:`, { just: true, keepNext: true, before: 80 });
+      tbl(['No', 'Indikator', 'Skor lalu', `Skor ${R.tahun}`, 'Perubahan'], ub.map((i, n) => [n + 1, `${i.kode} ${i.nama}`, i.skorLalu || '–', i.skorT || '–', (i.delta > 0 ? '+' : '') + String(Math.round(i.delta * 100) / 100).replace('.', ',')]), [650, 4300, 1300, 1300, W_P - 7550], { size: 18 });
+      const naik = ubA.filter(i => i.delta > 0).sort((a, b) => b.delta - a.delta), turun = ubA.filter(i => i.delta < 0).sort((a, b) => a.delta - b.delta);
+      if (turun.length) p(`Penurunan terjadi pada ${turun.length} indikator, terbesar pada ${daftar(turun.slice(0, 3).map(i => low1(i.nama)))}. Indikator yang turun dan belum menjadi prioritas tetap dipantau agar tidak berlanjut pada tahun berikutnya.`, { just: true });
+      if (naik.length) p(`Kenaikan terjadi pada ${naik.length} indikator, antara lain ${daftar(naik.slice(0, 3).map(i => low1(i.nama)))}. Praktik baik yang mendorong kenaikan ini perlu dipertahankan dan dibagikan kepada seluruh guru.`, { just: true });
+    }
     if ((S.catatanAI || '').trim()) { h2('Catatan analisis tambahan'); g.istilah(S.catatanAI).split(/\n+/).filter(Boolean).forEach(t => p(t, { just: true })); }
+  }
+  if (!lampiranSaja) {
+    add({ t: 'hc', text: 'GLOSARIUM', pb: true });
+    tbl(['Istilah', 'Pengertian'], [
+      ['ARKAS', 'Aplikasi Rencana Kegiatan dan Anggaran Sekolah, tempat sekolah menyusun dan melaporkan penggunaan dana BOSP.'],
+      ['BOSP', 'Bantuan Operasional Satuan Pendidikan, dana pemerintah untuk biaya operasional sekolah.'],
+      ['Indikator prioritas', 'Indikator Rapor Pendidikan yang dipilih sekolah untuk dibenahi pada tahun anggaran berjalan.'],
+      ['Kegiatan benahi', 'Kegiatan yang dirancang untuk mengatasi akar masalah indikator prioritas.'],
+      ['PBD', 'Perencanaan Berbasis Data, siklus identifikasi, refleksi, dan benahi berdasarkan Rapor Pendidikan.'],
+      ['Rapor Pendidikan', 'Laporan hasil evaluasi sistem pendidikan yang memuat capaian satuan pendidikan.'],
+      ['RKAS', 'Rencana Kegiatan dan Anggaran Sekolah untuk satu tahun anggaran.'],
+      ['RKJM', 'Rencana Kerja Jangka Menengah, rencana empat tahunan sekolah.'],
+      ['RKJP', 'Rencana Kerja Jangka Pendek, rencana kerja satu tahun hasil PBD.'],
+      ['SNP', 'Standar Nasional Pendidikan, kriteria minimal sistem pendidikan.'],
+      ['SPMI', 'Sistem Penjaminan Mutu Internal yang dijalankan sekolah.'],
+      ['SSH', 'Standar Satuan Harga, batas harga barang dan jasa yang ditetapkan pemerintah daerah.'],
+      ['TPMPS', 'Tim Penjamin Mutu Pendidikan Sekolah.']], [2000, W_P - 2000], { size: 20 });
+    add({ t: 'hc', text: 'DAFTAR PUSTAKA', pb: true });
+    list(['Kementerian Pendidikan Dasar dan Menengah. (2026). Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan. Jakarta: Kemendikdasmen.',
+      'Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi. (2022). Peraturan Menteri Nomor 9 Tahun 2022 tentang Evaluasi Sistem Pendidikan oleh Pemerintah Pusat dan Pemerintah Daerah. Jakarta: Kemendikbudristek.',
+      `Kementerian Pendidikan Dasar dan Menengah. (${R.tahun}). Rapor Pendidikan ${nama} Tahun ${R.tahun}. Jakarta: Kemendikdasmen.`,
+      'Kementerian Pendidikan dan Kebudayaan. (2016). Peraturan Menteri Nomor 28 Tahun 2016 tentang Sistem Penjaminan Mutu Pendidikan Dasar dan Menengah. Jakarta: Kemendikbud.',
+      'Pemerintah Kabupaten Kudus. (2026). Standar Satuan Harga Kabupaten Kudus Tahun Anggaran 2027. Kudus: Pemerintah Kabupaten Kudus.',
+      'Republik Indonesia. (2021). Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan. Jakarta: Sekretariat Negara.'], false);
   }
   if (lampiranSaja) add({ t: 'sign' });
   return { secs, nama, I, judul: (lampiranSaja ? 'RKJP dan ARKAS ' : 'Laporan PBD ') + nama };
@@ -305,6 +386,12 @@ async function laporan(S, lampiranSaja) {
           new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(tempatTgl)], keepNext: true, spacing: { after: 120 } }),
           new Table({ width: { size: AW.P, type: WidthType.DXA }, columnWidths: [W, W], rows: [new TableRow({ cantSplit: true, children: [sc(['Mengetahui,', 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], await sig(I.ttdPengawas), W), sc(['', 'Kepala Sekolah', I.kepsek || '(.............................)', 'NIP ' + (I.nipKepsek || '')], await sig(I.ttdKepsek), W)] })] })];
       }
+      case 'signOne': {
+        const W = AW.P / 2; const im = blk.ttd ? await sig(I[blk.ttd]) : [new Paragraph({ children: [], spacing: { before: 900 } })];
+        const cel = sc(blk.lines.filter((x, i) => i < 3 || x), im, blk.pos === 'C' ? AW.P : W);
+        const kos = new TableCell({ borders: nb, width: { size: W, type: WidthType.DXA }, children: [new Paragraph({ children: [] })] });
+        return [new Paragraph({ children: [], spacing: { before: 240 }, keepNext: true }), new Table({ width: { size: AW.P, type: WidthType.DXA }, columnWidths: blk.pos === 'C' ? [AW.P] : [W, W], rows: [new TableRow({ cantSplit: true, children: blk.pos === 'C' ? [cel] : [kos, cel] })] })];
+      }
       case 'signKS': {
         const W = AW.P / 2;
         return [new Paragraph({ children: [], spacing: { before: 240 } }), new Table({ width: { size: AW.P, type: WidthType.DXA }, columnWidths: [W, W], rows: [new TableRow({ cantSplit: true, children: [new TableCell({ borders: nb, width: { size: W, type: WidthType.DXA }, children: [new Paragraph({ children: [] })] }), sc([tempatTgl, 'Kepala Sekolah', I.kepsek || '(.............................)', 'NIP ' + (I.nipKepsek || '')], await sig(I.ttdKepsek), W)] })] })];
@@ -359,6 +446,7 @@ function pratinjau(S, lampiranSaja) {
       case 'tbl': { const tot = b.w.reduce((a, c) => a + c, 0);
         return `<div class="pv-tw"><table class="pv-t" style="font-size:${Math.max(12, b.size / 2 + 3)}px"><colgroup>${b.w.map(x => `<col style="width:${(x / tot * 100).toFixed(1)}%">`).join('')}</colgroup><thead><tr>${b.head.map(h => `<th>${e(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r => r.group ? `<tr class="${r.sub ? 'sub' : 'grp'}"><td colspan="${b.w.length}">${e(r.group)}</td></tr>` : `<tr class="${r.bold ? 'tb' : ''}">${(r.cells || r).map((v, i) => `<td class="${(b.right || []).includes(i) ? 'r' : ''}${b.center ? ' c' : ''}${r.est && b.estCol === i ? ' est' : ''}">${br(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`; }
       case 'sign': return `<div class="pv-sign"><div class="r">${tempatTgl}</div><div class="cols"><div>Mengetahui,<br>Pengawas Sekolah${ttd(I.ttdPengawas)}<b>${e(I.pengawas || '(.............................)')}</b><br>NIP ${e(I.nipPengawas)}</div><div><br>Kepala Sekolah${ttd(I.ttdKepsek)}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
+      case 'signOne': return `<div class="pv-sign"><div class="cols"><div>${b.pos === 'C' ? '' : ''}</div><div>${e(b.lines[0])}<br>${e(b.lines[1])}${b.ttd ? ttd(I[b.ttd]) : '<br><br><br>'}<b>${e(b.lines[2])}</b>${b.lines[3] ? '<br>' + e(b.lines[3]) : ''}</div></div></div>`;
       case 'signKS': return `<div class="pv-sign"><div class="cols"><div></div><div>${tempatTgl}<br>Kepala Sekolah${ttd(I.ttdKepsek)}<b>${e(I.kepsek || '(.............................)')}</b><br>NIP ${e(I.nipKepsek)}</div></div></div>`;
     }
     return '';
@@ -396,17 +484,18 @@ async function excel(S) {
   w1.views = [{ state: 'frozen', ySplit: 4 }]; page(w1);
 
   // ARKAS
-  const w2 = wb.addWorksheet('ARKAS'); titel(w2, 'LEMBAR KERJA RANCANGAN ARKAS (urutan isian Kertas Kerja ARKAS 4, harga SSH Kudus 2027)', 16);
-  w2.columns = [{ width: 5 }, { width: 32 }, { width: 10 }, { width: 34 }, { width: 18 }, { width: 12 }, { width: 40 }, { width: 11 }, { width: 8 }, { width: 11 }, { width: 14 }, { width: 15 }, { width: 14 }, { width: 10 }, { width: 22 }, { width: 22 }];
-  hdrStyle(w2.addRow(['No', 'Kegiatan benahi', 'Kode kegiatan', 'Kegiatan ARKAS', 'Kode rekening (SSH)', 'Jenis belanja', 'Uraian (maks. 500 karakter)', 'Bulan', 'Jumlah', 'Satuan', 'Harga satuan', 'Total', 'Batas SSH', 'Rambu', 'Aspek', 'Catatan']));
+  const w2 = wb.addWorksheet('ARKAS'); titel(w2, 'LEMBAR KERJA RANCANGAN ARKAS (urutan isian Kertas Kerja ARKAS 4, harga SSH Kudus 2027)', 17);
+  w2.columns = [{ width: 5 }, { width: 32 }, { width: 10 }, { width: 34 }, { width: 18 }, { width: 12 }, { width: 40 }, { width: 11 }, { width: 8 }, { width: 11 }, { width: 14 }, { width: 15 }, { width: 14 }, { width: 10 }, { width: 22 }, { width: 22 }, { width: 18 }];
+  hdrStyle(w2.addRow(['No', 'Kegiatan benahi', 'Kode kegiatan', 'Kegiatan ARKAS', 'Kode rekening (SSH)', 'Jenis belanja', 'Uraian (maks. 500 karakter)', 'Bulan', 'Jumlah', 'Satuan', 'Harga satuan', 'Total', 'Batas SSH', 'Rambu', 'Aspek', 'Catatan', 'Sumber dana']));
   no = 0; const first = w2.rowCount + 1;
   S.kegiatan.filter(k => k.biaya).forEach(k => S.arkas.filter(a => a.kegiatanId === k.id).forEach(a => {
     const lewat = a.max && g.num(a.harga) > a.max;
     const r = w2.addRow([++no, g.istilah(k.nama), a.kode, (D.codes[a.kode] || {}).u || '', a.rek || '', a.jenis === 'M' ? 'Modal' : 'Barang/Jasa', a.uraian, a.bulan, g.num(a.jumlah), a.satuan, g.num(a.harga), null, a.max || null, RAMBU_T[g.rambuKode(a.kode)] || '', g.ASPEK[k.aspek], lewat ? 'Melebihi batas SSH' : g.isKonsumsi(a) ? ('Konsumsi: ' + (a.syaratOK ? 'syarat terpenuhi' : 'SYARAT BELUM DICENTANG')) : a.est ? 'Harga perkiraan' : (!a.rek && !/^07\.12\.|^06\.07\./.test(a.kode) ? 'Belum dicocokkan dengan SSH' : '')]);
+    r.getCell(17).value = a.sumber || 'BOS Reguler';
     r.getCell(12).value = { formula: `I${r.number}*K${r.number}`, result: g.num(a.jumlah) * g.num(a.harga) };
     body(r); r.getCell(11).numFmt = '#,##0'; r.getCell(12).numFmt = '#,##0'; r.getCell(13).numFmt = '#,##0'; if (a.est || lewat) r.getCell(11).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lewat ? 'FFFDE8E6' : 'FFFFF4CE' } };
   }));
-  const last = w2.rowCount; const tr = w2.addRow(['', 'TOTAL', '', '', '', '', '', '', '', '', '', null]); tr.getCell(12).value = { formula: last >= first ? `SUM(L${first}:L${last})` : '0', result: c.total }; tr.getCell(12).numFmt = '#,##0'; tr.font = { bold: true, name: 'Arial', size: 10 }; body(tr);
+  const last = w2.rowCount; const tr = w2.addRow(['', 'TOTAL', '', '', '', '', '', '', '', '', '', null]); tr.getCell(12).value = { formula: last >= first ? `SUM(L${first}:L${last})` : '0', result: c.semua }; tr.getCell(12).numFmt = '#,##0'; tr.font = { bold: true, name: 'Arial', size: 10 }; body(tr);
   w2.views = [{ state: 'frozen', ySplit: 4 }]; page(w2);
 
   // Rambu
@@ -422,8 +511,19 @@ async function excel(S) {
   rr('Total kegiatan benahi', 'Pagu', c.total, pg ? 'Sisa ' + Math.round(pg - c.total).toLocaleString('id-ID') + ' untuk belanja rutin' : '');
   page(w3);
 
+  // RKJM
+  const LJx = LJ(); const rkm = LJx ? (LJx.ensure(), LJx.rkjmRows()) : [];
+  if (rkm.length) {
+    const T0 = +(I.tahun || 2027); const w5 = wb.addWorksheet('RKJM'); titel(w5, `RENCANA KERJA JANGKA MENENGAH (RKJM) ${T0}–${T0 + 3}`, 8);
+    w5.columns = [{ width: 5 }, { width: 36 }, { width: 46 }, { width: 11 }, { width: 11 }, { width: 11 }, { width: 11 }, { width: 11 }];
+    hdrStyle(w5.addRow(['No', 'Indikator prioritas', 'Program', 'Skor awal', ...[0, 1, 2, 3].map(n => 'Target ' + (T0 + n))]));
+    rkm.forEach((o, i) => body(w5.addRow([i + 1, `${o.p.kode} ${o.x.nama || ''}`, g.istilah(o.r.program), o.r.base || '', ...[0, 1, 2, 3].map(n => (o.r.t[n] || '') + (o.r.th[n] === '1' ? ' ✓' : ''))])));
+    const nt = w5.addRow(['', 'Tanda ✓ = tahun pelaksanaan program.']); nt.font = { italic: true, name: 'Arial', size: 9 };
+    page(w5);
+  }
+
   // Per bulan
-  const w4 = wb.addWorksheet('Per Bulan'); titel(w4, 'REKAP RENCANA PER BULAN (bantuan menyusun Anggaran Kas Bulanan)', 3);
+  const w4 = wb.addWorksheet('Per Bulan'); titel(w4, 'REKAP RENCANA PER BULAN, BOS REGULER (bantuan menyusun Anggaran Kas Bulanan)', 3);
   w4.columns = [{ width: 16 }, { width: 18 }, { width: 14 }];
   hdrStyle(w4.addRow(['Bulan', 'Total (Rp)', 'Tahap']));
   g.BULAN.forEach((b, i) => { const r = w4.addRow([b, c.perBulan[i], i < 6 ? 'Tahap 1 (Jan–Jun)' : 'Tahap 2 (Jul–Des)']); r.getCell(2).numFmt = '#,##0'; body(r); });
