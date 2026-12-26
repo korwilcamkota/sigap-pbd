@@ -228,16 +228,18 @@ const pill = k => `<span class="pill ${k === 'Tidak tersedia' || !k ? 'na' : k}"
 function render() {
   const g = G(); const S = g.S; const v = document.getElementById('view');
   if (!S.rapor) { v.innerHTML = `<h1>Langkah 6 · Analisis Lanjutan</h1><div class="notice warn">Unggah file Rapor terlebih dahulu di Langkah 2.</div>`; return; }
-  const L = ensure();
+  const L = ensure(); const full = L.tampil === 'semua';
+  const modeBtn = `<div class="modebar"><span class="small">${full ? 'Menampilkan semua bagian.' : 'Versi ringkas: hanya bagian yang perlu diisi sekolah.'}</span> <button class="btn sm" type="button" data-lanjutmode="${full ? 'ringkas' : 'semua'}">${full ? 'Tampilkan versi ringkas' : 'Tampilkan semua bagian'}</button></div>`;
   let h = `<h1>Langkah 6 · Analisis Lanjutan</h1>
-  <p class="lead">Bagian ini melengkapi laporan PBD: profil, pemetaan 8 SNP, SWOT, SPMI, rekomendasi program, program kerja kepala sekolah, dan 7 KAIH. Isian awal disusun otomatis dari data Rapor dan pilihan di langkah sebelumnya. <b>Klik pilihan yang sesuai kondisi sekolah</b>; gunakan kotak “Lainnya” bila pilihan belum ada. Semua bagian boleh dilewati.</p>`;
+  <p class="lead">${full ? 'Bagian ini melengkapi laporan PBD: profil, pemetaan 8 SNP, SWOT, SPMI, rekomendasi program, program kerja kepala sekolah, dan 7 KAIH. Isian awal disusun otomatis dari data Rapor dan pilihan di langkah sebelumnya. <b>Klik pilihan yang sesuai kondisi sekolah</b>; gunakan kotak “Lainnya” bila pilihan belum ada.' : 'Cukup <b>klik pilihan yang sesuai kondisi sekolah</b> pada tiga bagian di bawah ini. Bagian lain laporan (8 SNP, target program, program kepala sekolah, 7 KAIH, saran) <b>sudah terisi otomatis dari data Rapor</b> dan boleh dibiarkan.'}</p>${modeBtn}`;
 
-  h += `<div class="card sec"><h2>A. Profil sekolah</h2>
+  h += `<div class="card sec"><h2>${full ? 'A' : '1'}. Profil sekolah</h2>
     <div class="q">Lingkungan sekolah <span class="small">(pilih 1–2)</span></div>${chips('lanjut.profil.lingk', strOpts(OPSI.lingk), L.profil.lingk)}${lainInput('lingk')}
     <div class="q">Pekerjaan orang tua yang dominan</div>${chips('lanjut.profil.ortu', strOpts(OPSI.ortu), L.profil.ortu, { radio: true })}${lainInput('ortu', 'Lainnya (isi sendiri)')}
     <div class="q">Keunggulan/program unggulan</div>${chips('lanjut.profil.unggul', strOpts(OPSI.unggul), L.profil.unggul)}${lainInput('unggul')}
     <div class="q">Fasilitas yang dimiliki</div>${chips('lanjut.profil.fasilitas', strOpts(OPSI.fasilitas), L.profil.fasilitas)}${lainInput('fasilitas')}</div>`;
 
+  if (full) {
   h += `<div class="card sec"><h2>B. Pemetaan 8 Standar Nasional Pendidikan</h2><p class="small">Indikator Rapor dikelompokkan ke standar terkait. Pilih apakah data sesuai kondisi nyata dan centang faktor penyebab bila standar perlu dibenahi.</p>`;
   snpRingkas().forEach(s => {
     const cls = s.status === 'Baik' ? 'Baik' : s.status === 'Perlu penguatan' ? 'Sedang' : s.status === 'Perlu perbaikan' ? 'Kurang' : 'na';
@@ -247,16 +249,19 @@ function render() {
       <div class="q">Faktor penyebab</div>${chips(`lanjut.snp.${s.idx}.faktor`, strOpts(OPSI.snp[s.idx].f), L.snp[s.idx].faktor)}${lainInput('snp' + s.idx)}</div>`;
   });
   h += `</div>`;
+  }
 
   const a = swotAuto();
   const kodeOpts = arr => arr.map(i => [i.kode, `${i.kode} ${i.nama}`, `${i.kategori} ${i.skorT}${i.delta ? (i.delta > 0 ? ' ▲' : ' ▼') + n1(i.delta) : ''}`]);
-  h += `<div class="card sec"><h2>C. Analisis SWOT</h2>
-    <div class="swot"><div><div class="q">Kekuatan (S) dari data Rapor</div>${chips('lanjut.swot.S', kodeOpts(a.S), L.swot.S)}<div class="q">Kekuatan lain</div>${chips('lanjut.swot.S', strOpts(OPSI.swotS), L.swot.S)}${lainInput('swotS')}</div>
-    <div><div class="q">Kelemahan (W) dari data Rapor</div>${chips('lanjut.swot.W', kodeOpts(a.W), L.swot.W)}<div class="q">Kelemahan lain</div>${chips('lanjut.swot.W', strOpts(OPSI.swotW), L.swot.W)}${lainInput('swotW')}</div>
+  h += `<div class="card sec"><h2>${full ? 'C. Analisis SWOT' : '2. Peluang dan ancaman (SWOT)'}</h2>
+    ${full ? '' : `<p class="small">Kekuatan (${L.swot.S.length}) dan kelemahan (${L.swot.W.length}) sudah dipilih otomatis dari data Rapor. Pilih <b>peluang</b> dan <b>ancaman</b> yang dihadapi sekolah.</p>`}
+    <div class="swot">${full ? `<div><div class="q">Kekuatan (S) dari data Rapor</div>${chips('lanjut.swot.S', kodeOpts(a.S), L.swot.S)}<div class="q">Kekuatan lain</div>${chips('lanjut.swot.S', strOpts(OPSI.swotS), L.swot.S)}${lainInput('swotS')}</div>
+    <div><div class="q">Kelemahan (W) dari data Rapor</div>${chips('lanjut.swot.W', kodeOpts(a.W), L.swot.W)}<div class="q">Kelemahan lain</div>${chips('lanjut.swot.W', strOpts(OPSI.swotW), L.swot.W)}${lainInput('swotW')}</div>` : ''}
     <div><div class="q">Peluang (O)</div>${chips('lanjut.swot.O', strOpts(OPSI.swotO), L.swot.O)}${lainInput('swotO')}</div>
     <div><div class="q">Ancaman (T)</div>${chips('lanjut.swot.T', strOpts(OPSI.swotT), L.swot.T)}${lainInput('swotT')}</div></div>
-    <div class="q">Strategi yang tersusun otomatis</div>${(() => { const st = strategi(); return ['SO', 'WO', 'ST', 'WT'].map(k => `<div class="small"><b>${k}:</b> ${st[k].length ? st[k].map(esc).join(' ') : '<i>pilih butir S/W/O/T terlebih dahulu</i>'}</div>`).join(''); })()}</div>`;
+    ${full ? '' : '<!--'}<div class="q">Strategi yang tersusun otomatis</div>${(() => { const st = strategi(); return ['SO', 'WO', 'ST', 'WT'].map(k => `<div class="small"><b>${k}:</b> ${st[k].length ? st[k].map(esc).join(' ') : '<i>pilih butir S/W/O/T terlebih dahulu</i>'}</div>`).join(''); })()}${full ? '' : '-->'}</div>`;
 
+  if (full) {
   h += `<div class="card sec"><h2>D. Rekomendasi program: target dan alat ukur</h2>`;
   S.pilihan.forEach(p => { const x = g.indByKode(p.kode) || {}; const r = L.rek[p.id];
     h += `<div class="snp"><div class="snp-h"><b>${esc(p.kode)} ${esc(x.nama || '')}</b> ${pill(x.kategori)} <span class="small">skor ${esc(x.skorT || '')}</span></div>
@@ -274,14 +279,25 @@ function render() {
     <p class="small">${d19 ? `Capaian D.19 sekolah: ${esc(d19.kategori)} (${esc(d19.skorT)}). ` : ''}Program untuk kebiasaan yang berkategori Kurang sudah dicentang.</p>
     ${chips('lanjut.kaih.prog', OPSI.kaih.map((o, i) => [String(i), o.n, o.semua ? 'Semua kebiasaan' : o.k.map(k => { const x = g.indByKode(k); return x ? `${x.nama}: ${x.kategori || '–'}` : k; }).join(', ')]), L.kaih.prog.map(String))}${lainInput('kaih')}</div>`;
 
-  h += `<div class="card sec"><h2>G. Evaluasi SPMI</h2><p class="small">Langkah 1 dan 2 sudah terpenuhi oleh laporan ini. Isi status langkah 3–5 dan bukti yang tersedia.</p>`;
-  OPSI.spmi.forEach((s, i) => { h += `<div class="snp"><div class="snp-h"><b>Langkah ${i + 1}. ${esc(s.n)}</b></div>`;
+  }
+  h += `<div class="card sec"><h2>${full ? 'G' : '3'}. Evaluasi SPMI</h2><p class="small">Langkah 1 dan 2 sudah terpenuhi oleh laporan ini. Isi status langkah 3–5${full ? ' dan bukti yang tersedia' : ''}.</p>`;
+  OPSI.spmi.forEach((s, i) => { if (s.auto && !full) return; h += `<div class="snp"><div class="snp-h"><b>Langkah ${i + 1}. ${esc(s.n)}</b></div>`;
     if (s.auto) h += `<div class="small">${esc(s.auto)}</div>`;
-    else h += `<div class="q">Status</div>${chips('lanjut.spmi.s' + s.key, strOpts(OPSI.status), L.spmi['s' + s.key], { radio: true })}<div class="q">Bukti tersedia</div>${chips('lanjut.spmi.b' + s.key, strOpts(s.b), L.spmi['b' + s.key])}${lainInput('spmiB' + s.key, 'Bukti lain (isi sendiri)')}`;
+    else h += `<div class="q">Status</div>${chips('lanjut.spmi.s' + s.key, strOpts(OPSI.status), L.spmi['s' + s.key], { radio: true })}${full ? `<div class="q">Bukti tersedia</div>${chips('lanjut.spmi.b' + s.key, strOpts(s.b), L.spmi['b' + s.key])}${lainInput('spmiB' + s.key, 'Bukti lain (isi sendiri)')}` : ''}`;
     h += `</div>`; });
   h += `<div class="q">Tim Penjamin Mutu Pendidikan Sekolah (TPMPS)</div>${chips('lanjut.spmi.tpmps', strOpts(OPSI.tpmps), L.spmi.tpmps, { radio: true })}</div>`;
 
-  h += `<div class="card sec"><h2>H. Penekanan saran</h2>${chips('lanjut.saran', strOpts(OPSI.saran), L.saran)}${lainInput('saran', 'Saran lain (isi sendiri; pisahkan dengan titik koma)')}</div>`;
+  if (full) h += `<div class="card sec"><h2>H. Penekanan saran</h2>${chips('lanjut.saran', strOpts(OPSI.saran), L.saran)}${lainInput('saran', 'Saran lain (isi sendiri; pisahkan dengan titik koma)')}</div>`;
+  else {
+    const sn = snpRingkas(); const nPerbaikan = sn.filter(x => x.status === 'Perlu perbaikan').length;
+    h += `<div class="card sec auto"><h2>Sudah terisi otomatis</h2><ul class="small">
+      <li>Pemetaan 8 SNP: ${nPerbaikan} standar perlu perbaikan, kondisi dianggap sesuai data Rapor.</li>
+      <li>Target dan alat ukur untuk ${S.pilihan.length} indikator prioritas.</li>
+      <li>Program kerja kepala sekolah: ${L.kepsek.prog.map(i => esc(OPSI.kepsek[i].n)).join(', ') || '–'}.</li>
+      <li>Program 7 KAIH: ${L.kaih.prog.map(i => esc(OPSI.kaih[i].n)).join(', ') || '–'}.</li>
+      <li>Saran: ${L.saran.map(esc).join(', ') || '–'}.</li></ul>
+      <button class="btn sm" type="button" data-lanjutmode="semua">Lihat atau ubah semua bagian</button></div>`;
+  }
   v.innerHTML = h;
 }
 
@@ -297,6 +313,11 @@ document.addEventListener('change', e => {
   else { const arr = Array.isArray(o[last]) ? o[last] : (o[last] = []); const i = arr.indexOf(val); if (t.checked && i < 0) arr.push(val); if (!t.checked && i >= 0) arr.splice(i, 1); }
   const y = window.scrollY; g.render(); window.scrollTo(0, y);
 }, true);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-lanjutmode]'); if (!b) return;
+  const g = G(); ensure().tampil = b.dataset.lanjutmode; g.render(); window.scrollTo(0, 0);
+});
 
 window.SIGAP_LANJUT = { OPSI, ensure, render, snpRingkas, swotTeks, strategi, rekRows, kepsekRows, kaihRows, saranTeks, lainList };
 })();

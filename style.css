@@ -217,3 +217,20 @@ input.lain{width:100%;margin-top:6px;font-size:.88rem}
 .pv-toc .l1{font-weight:700;margin-top:6px}.pv-toc .l2{padding-left:24px}
 .pv-t th{text-align:center}
 .pv-t tr.sub td{font-style:italic}
+/* v1.6 kemudahan */
+.step .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#d9822b;color:#fff;font-size:.72rem;line-height:18px;text-align:center;font-weight:700}
+.kurang{border:1px solid #f0c27b;background:#fff8ec;border-radius:10px;padding:8px 12px;margin:0 0 14px}
+.kurang summary{cursor:pointer;font-weight:700;color:#8a4b08}
+.kurang ul{margin:8px 0 0;padding-left:18px}
+.kurang li{margin:4px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.kurang li span{flex:1;min-width:0}
+.kurang.ok{background:#eef8f0;border-color:#9fd3aa;color:#1e6b33;font-weight:600}
+.sorot{outline:3px solid #f0a020 !important;outline-offset:2px;transition:outline-color .3s;background:#fffbea}
+.autocard{border:2px solid #7ea2d8;background:#f3f7fd}
+.autocard.done{border-color:#9fd3aa;background:#f2faf4}
+.autocard .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.nara{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.nara .btn{text-align:left;white-space:normal}
+.nara .btn small{display:block;font-weight:400;color:#5b6b80}
+.modebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px}
+.sec.auto ul{margin:6px 0 10px;padding-left:18px}
