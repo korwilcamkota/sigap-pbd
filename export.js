@@ -185,15 +185,9 @@ function model(S, lampiranSaja) {
 
     /* BAB 6 */
     h1('BAB 6 REKOMENDASI PROGRAM');
-    if (lj && lj.rkjmRows().length) h2('Program dan target per indikator prioritas');
     p('Setiap indikator prioritas dijabarkan menjadi program/kegiatan benahi dengan target dan alat ukur keberhasilan. Rincian pelaksanaan tercantum pada RKJP (BAB 7) dan pembiayaannya pada rancangan ARKAS (BAB 8).', { just: true });
     if (lj) tbl(['No', 'Prioritas', 'Program/kegiatan benahi', 'Target', 'Alat ukur', 'Penanggung jawab / waktu'], lj.rekRows().map((r, i) => [i + 1, `${r.p.kode} ${r.x.nama || ''}`, bul(r.keg), bul(r.target), bul(r.ukur), [r.pj, r.waktu].filter(Boolean).join('\n') || '–']), [600, 1600, 2600, 1550, 1550, W_P - 7900], { size: 17 });
-    if (lj && lj.rkjmRows().length) {
-      const T0 = +(I.tahun || 2027); const rr = lj.rkjmRows();
-      h2('Rencana Kerja Jangka Menengah (RKJM)');
-      p(`Program pada setiap indikator prioritas dirancang berkelanjutan selama empat tahun (${T0}–${T0 + 3}). Target tahunan disusun dari skor Rapor Pendidikan ${R.tahun} dan dievaluasi setiap tahun dengan Rapor Pendidikan terbaru. Tanda ✓ menunjukkan tahun pelaksanaan program.`, { just: true });
-      tbl(['No', 'Indikator prioritas', 'Program', 'Skor awal', ...[0, 1, 2, 3].map(n => String(T0 + n))], rr.map((o, i) => [i + 1, `${o.p.kode} ${o.x.nama || ''}`, g.istilah(o.r.program), o.r.base || '–', ...[0, 1, 2, 3].map(n => (o.r.t[n] || '–') + (o.r.th[n] === '1' ? ' ✓' : ''))]), [650, 1700, 2600, 900, 900, 900, 900, 900], { size: 18 });
-    }
+
   }
 
   /* RKJP & ARKAS (lanskap) */
@@ -310,7 +304,6 @@ function model(S, lampiranSaja) {
       ['PBD', 'Perencanaan Berbasis Data, siklus identifikasi, refleksi, dan benahi berdasarkan Rapor Pendidikan.'],
       ['Rapor Pendidikan', 'Laporan hasil evaluasi sistem pendidikan yang memuat capaian satuan pendidikan.'],
       ['RKAS', 'Rencana Kegiatan dan Anggaran Sekolah untuk satu tahun anggaran.'],
-      ['RKJM', 'Rencana Kerja Jangka Menengah, rencana empat tahunan sekolah.'],
       ['RKJP', 'Rencana Kerja Jangka Pendek, rencana kerja satu tahun hasil PBD.'],
       ['SNP', 'Standar Nasional Pendidikan, kriteria minimal sistem pendidikan.'],
       ['SPMI', 'Sistem Penjaminan Mutu Internal yang dijalankan sekolah.'],
@@ -510,17 +503,6 @@ async function excel(S) {
   if (c.konsumsi) rr('Konsumsi (syarat ketat)', 'Tanpa batas %', c.konsumsiRp, c.konsumsiBelum ? c.konsumsiBelum + ' baris belum memenuhi syarat' : 'Semua baris memenuhi syarat');
   rr('Total kegiatan benahi', 'Pagu', c.total, pg ? 'Sisa ' + Math.round(pg - c.total).toLocaleString('id-ID') + ' untuk belanja rutin' : '');
   page(w3);
-
-  // RKJM
-  const LJx = LJ(); const rkm = LJx ? (LJx.ensure(), LJx.rkjmRows()) : [];
-  if (rkm.length) {
-    const T0 = +(I.tahun || 2027); const w5 = wb.addWorksheet('RKJM'); titel(w5, `RENCANA KERJA JANGKA MENENGAH (RKJM) ${T0}–${T0 + 3}`, 8);
-    w5.columns = [{ width: 5 }, { width: 36 }, { width: 46 }, { width: 11 }, { width: 11 }, { width: 11 }, { width: 11 }, { width: 11 }];
-    hdrStyle(w5.addRow(['No', 'Indikator prioritas', 'Program', 'Skor awal', ...[0, 1, 2, 3].map(n => 'Target ' + (T0 + n))]));
-    rkm.forEach((o, i) => body(w5.addRow([i + 1, `${o.p.kode} ${o.x.nama || ''}`, g.istilah(o.r.program), o.r.base || '', ...[0, 1, 2, 3].map(n => (o.r.t[n] || '') + (o.r.th[n] === '1' ? ' ✓' : ''))])));
-    const nt = w5.addRow(['', 'Tanda ✓ = tahun pelaksanaan program.']); nt.font = { italic: true, name: 'Arial', size: 9 };
-    page(w5);
-  }
 
   // Per bulan
   const w4 = wb.addWorksheet('Per Bulan'); titel(w4, 'REKAP RENCANA PER BULAN, BOS REGULER (bantuan menyusun Anggaran Kas Bulanan)', 3);
