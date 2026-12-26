@@ -80,7 +80,7 @@ function model(S, lampiranSaja) {
     h2('1.2 Tujuan');
     list([`Memetakan capaian mutu sekolah berdasarkan Rapor Pendidikan ${R.tahun} dan kondisi nyata sekolah.`, 'Mengidentifikasi masalah prioritas beserta akar masalahnya.', `Menyusun RKJP dan rancangan ARKAS Tahun Anggaran ${I.tahun} yang selaras dengan prioritas perbaikan.`, 'Menjadi dasar pemantauan dan evaluasi peningkatan mutu melalui siklus Sistem Penjaminan Mutu Internal (SPMI).'], true);
     h2('1.3 Dasar hukum');
-    list(['Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional.', 'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 4 Tahun 2022.', 'Permendikbud Nomor 28 Tahun 2016 tentang Sistem Penjaminan Mutu Pendidikan Dasar dan Menengah.', 'Permendikbudristek Nomor 9 Tahun 2022 tentang Evaluasi Sistem Pendidikan oleh Pemerintah Pusat dan Pemerintah Daerah.', 'Permendikdasmen Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan.', 'Kode Referensi Kegiatan ARKAS 4 dan Standar Satuan Harga (SSH) Kabupaten Kudus Tahun 2026.'], true);
+    list(['Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional.', 'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 4 Tahun 2022.', 'Permendikbud Nomor 28 Tahun 2016 tentang Sistem Penjaminan Mutu Pendidikan Dasar dan Menengah.', 'Permendikbudristek Nomor 9 Tahun 2022 tentang Evaluasi Sistem Pendidikan oleh Pemerintah Pusat dan Pemerintah Daerah.', 'Permendikdasmen Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan.', 'Kode Referensi Kegiatan ARKAS 4 dan Standar Satuan Harga (SSH) Kabupaten Kudus Tahun 2027.'], true);
 
     /* BAB 2 */
     h1('BAB 2 PROFIL SEKOLAH');
@@ -173,7 +173,7 @@ function model(S, lampiranSaja) {
 
   h1(lampiranSaja ? 'B. RANCANGAN ARKAS' : 'BAB 8 RANCANGAN ARKAS');
   if (!lampiranSaja) h2('8.1 Rincian kegiatan dan anggaran');
-  p('Urutan kolom mengikuti isian Kertas Kerja ARKAS 4. Uraian, satuan, harga maksimal, dan kode rekening mengacu pada SSH Kabupaten Kudus 2026. Baris berlatar kuning perlu diperiksa: harga perkiraan atau melebihi batas SSH.', { size: 19, it: true });
+  p('Urutan kolom mengikuti isian Kertas Kerja ARKAS 4. Uraian, satuan, harga maksimal, dan kode rekening mengacu pada SSH Kabupaten Kudus 2027. Baris berlatar kuning perlu diperiksa: harga perkiraan atau melebihi batas SSH.', { size: 19, it: true });
   const aRows = []; no = 0;
   [1, 2, 3].forEach(asp => {
     const ks = S.kegiatan.filter(k => k.biaya && (k.aspek || 1) === asp); const rows = S.arkas.filter(a => ks.some(k => k.id === a.kegiatanId));
@@ -396,7 +396,7 @@ async function excel(S) {
   w1.views = [{ state: 'frozen', ySplit: 4 }]; page(w1);
 
   // ARKAS
-  const w2 = wb.addWorksheet('ARKAS'); titel(w2, 'LEMBAR KERJA RANCANGAN ARKAS (urutan isian Kertas Kerja ARKAS 4, harga SSH Kudus 2026)', 16);
+  const w2 = wb.addWorksheet('ARKAS'); titel(w2, 'LEMBAR KERJA RANCANGAN ARKAS (urutan isian Kertas Kerja ARKAS 4, harga SSH Kudus 2027)', 16);
   w2.columns = [{ width: 5 }, { width: 32 }, { width: 10 }, { width: 34 }, { width: 18 }, { width: 12 }, { width: 40 }, { width: 11 }, { width: 8 }, { width: 11 }, { width: 14 }, { width: 15 }, { width: 14 }, { width: 10 }, { width: 22 }, { width: 22 }];
   hdrStyle(w2.addRow(['No', 'Kegiatan benahi', 'Kode kegiatan', 'Kegiatan ARKAS', 'Kode rekening (SSH)', 'Jenis belanja', 'Uraian (maks. 500 karakter)', 'Bulan', 'Jumlah', 'Satuan', 'Harga satuan', 'Total', 'Batas SSH', 'Rambu', 'Aspek', 'Catatan']));
   no = 0; const first = w2.rowCount + 1;

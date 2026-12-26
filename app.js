@@ -15,7 +15,7 @@ const ATURAN = { bukuMin: 0.10, sarprasMax: 0.20, honorNegeri: 0.20, honorSwasta
   rekKonsumsi: '5.1.02.01.01.0043',
   syaratKonsumsi: 'Untuk pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua' };
 const isKonsumsi = a => a.kode === '06.05.06' || a.rek === ATURAN.rekKonsumsi || (!a.rek && ATURAN.kataKonsumsi.test(a.uraian || ''));
-// SSH Kudus 2026 (Manajemen Aplikasi RKAS)
+// SSH Kudus 2027 (Manajemen Aplikasi RKAS)
 const SSH = (window.SIGAP_SSH && window.SIGAP_SSH.items) || [];
 const SSHN = SSH.map(x => x[0].toLowerCase());
 function cariSSH(q, n = 15) {
@@ -32,6 +32,24 @@ const blank = () => ({
   rapor: null, pilihan: [], kegiatan: [], arkas: [], honorCek: { asn: false, dapodik: false, nuptk: false, tpg: false }, catatanAI: '', lanjut: null
 });
 let S = load() || blank();
+/* Sesuaikan isian ARKAS lama dengan SSH tahun berjalan: nama yang masih ada diperbarui batas harga & rekeningnya,
+   nama yang sudah tidak ada dilepas dari SSH agar dipilih ulang. */
+function sesuaikanSSH() {
+  const ver = (window.SIGAP_SSH || {}).versi || '';
+  if (!S || !S.arkas || S.sshVersi === ver) return 0;
+  const nk = t => String(t || '').toLowerCase().replace(/\s*-\s*/g, '-').replace(/\s+/g, ' ').trim();
+  const idx = new Map(); SSH.forEach(x => { const k = nk(x[0]) + '|' + String(x[1]).toLowerCase(); if (!idx.has(k)) idx.set(k, x); });
+  let lepas = 0;
+  S.arkas.forEach(a => {
+    if (!a.rek) return;
+    const x = idx.get(nk(a.uraian) + '|' + String(a.satuan || '').toLowerCase());
+    if (x) { a.uraian = x[0]; a.max = x[2]; a.rek = x[3]; a.jenis = x[4] === 'M' ? 'M' : 'BJ'; }
+    else { a.rek = ''; a.max = null; lepas++; }
+  });
+  S.sshVersi = ver;
+  return lepas;
+}
+const lepasAwal = sesuaikanSSH();
 let uid = Date.now() % 100000;
 const nid = p => p + (++uid).toString(36);
 
@@ -250,7 +268,7 @@ function rRapor() {
     const so = sorotan();
     if (so.length) h += `<div class="notice warn" style="margin-top:14px"><b>${so.length} indikator perlu perhatian tetapi tidak ada di Rekomendasi Prioritas</b> (berkategori Kurang atau turun ≥10 poin): ${so.slice(0, 12).map(i => esc(i.kode + ' ' + i.nama)).join('; ')}${so.length > 12 ? '; …' : ''}. Indikator ini bisa dipilih di Langkah 3.</div>`;
     h += `<h2>Semua indikator</h2><div class="filters"><input type="text" id="cari" placeholder="Cari indikator…" value="${esc(rIdx.cari)}"><select id="fkat">${['Semua', 'Baik', 'Sedang', 'Kurang', 'Tidak tersedia', 'Turun'].map(k => `<option ${rIdx.kat === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
-    <div class="tbl-wrap" style="max-height:520px"><table><thead><tr><th>Kode</th><th>Indikator</th><th>Capaian</th><th class="num">Skor 2026</th><th>Perubahan</th></tr></thead><tbody id="tbInd">${tabelInd()}</tbody></table></div>`;
+    <div class="tbl-wrap" style="max-height:520px"><table><thead><tr><th>Kode</th><th>Indikator</th><th>Capaian</th><th class="num">Skor ${esc(R.tahun || "")}</th><th>Perubahan</th></tr></thead><tbody id="tbInd">${tabelInd()}</tbody></table></div>`;
   }
   view().innerHTML = h;
 }
@@ -351,7 +369,7 @@ function kodeOptions(sel, saran) {
 function rARKAS() {
   const keg = S.kegiatan.filter(k => k.biaya);
   let h = `<h1>Langkah 5 · Rancangan ARKAS</h1>
-  <p class="lead">Untuk setiap kegiatan berbiaya, pilih kode ARKAS lalu isi rincian belanja. Ketik nama barang/jasa di kolom uraian untuk memilih item dari <b>SSH Kabupaten Kudus 2026</b>; satuan, harga maksimal, dan kode rekening terisi otomatis. Untuk honor narasumber, pilih tingkat sesuai asal narasumber. Konsumsi hanya minuman/kudapan kemasan dari SSH dan wajib memenuhi syarat (pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua).</p>
+  <p class="lead">Untuk setiap kegiatan berbiaya, pilih kode ARKAS lalu isi rincian belanja. Ketik nama barang/jasa di kolom uraian untuk memilih item dari <b>SSH Kabupaten Kudus 2027</b>; satuan, harga maksimal, dan kode rekening terisi otomatis. Untuk honor narasumber, pilih tingkat sesuai asal narasumber. Konsumsi hanya minuman/kudapan kemasan dari SSH dan wajib memenuhi syarat (pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua).</p>
   <div class="layout5"><div>`;
   if (!keg.length) h += `<div class="notice warn">Belum ada kegiatan yang membutuhkan biaya. Atur di Langkah 4.</div>`;
   keg.forEach(k => {
@@ -587,7 +605,7 @@ function simpanKerja() {
   toast('File Kerja tersimpan. Kirim file ini ke pengawas atau buka lagi nanti.');
 }
 async function bukaKerja(f) {
-  try { const o = JSON.parse(await f.text()); if (o.app !== 'SIGAP-PBD') throw new Error('Bukan File Kerja SIGAP PBD.'); S = Object.assign(blank(), o); S.identitas = Object.assign(blank().identitas, o.identitas || {}); render(); toast('File Kerja dibuka: ' + (S.identitas.nama || '')); }
+  try { const o = JSON.parse(await f.text()); if (o.app !== 'SIGAP-PBD') throw new Error('Bukan File Kerja SIGAP PBD.'); S = Object.assign(blank(), o); S.identitas = Object.assign(blank().identitas, o.identitas || {}); const lp = sesuaikanSSH(); save(); render(); toast('File Kerja dibuka: ' + (S.identitas.nama || '') + (lp ? ` · ${lp} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}` : '')); }
   catch (e) { toast(e.message || 'File Kerja tidak dapat dibuka.'); }
   $('#fileKerja').value = '';
 }
@@ -616,4 +634,5 @@ document.addEventListener('drop', e => { const d = e.target.closest && e.target.
 
 window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir, render, save, esc };
 render();
+if (lepasAwal) { save(); setTimeout(() => toast(`${lepasAwal} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}`), 400); }
 })();
