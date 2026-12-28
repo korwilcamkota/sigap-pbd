@@ -11,10 +11,11 @@ Alamat: https://korwilcamkota.github.io/sigap-pbd/
 - Pencocokan SSH lebih mudah (v1.8.2): rincian baku yang barangnya jelas langsung diberi pilihan awal SSH yang wajar (bisa diganti), baris yang belum cocok ditandai "Cek SSH" lengkap dengan saran item, item dinas lain yang tidak relevan untuk sekolah disembunyikan dari pencarian, dan item termurah di antara yang sejenis diberi tanda "paling hemat".
 - Grafik perbandingan skor indikator utama tahun lalu dan tahun ini di Langkah 2 (bisa diurutkan per kode atau penurunan terbesar), serta pengingat menyimpan File Kerja bila ada perubahan yang belum disimpan lebih dari sehari (v1.8.1).
 - Cara kerja yang diadaptasi dari aplikasi SIPBD (v1.8): unduh **file Rapor PBD resmi terisi** (lembar "3. Lembar Kerja RKJP" dan "4. Lembar Kerja ARKAS" diisi langsung di file Rapor asli, termasuk nama satuan, NPSN, tempat/tanggal, nama kepala sekolah, dan ketua komite), **sumber dana per baris** ARKAS (rambu BOSP hanya menghitung BOS Reguler), identitas opsional (komite, bendahara, tim penyusun, visi/misi/tujuan, tanggal verifikasi), serta bagian laporan tambahan: lembar verifikasi pengawas, rencana anggaran per sumber dana, rencana monitoring dan evaluasi 3 tahap dengan tabel perubahan skor, glosarium, dan daftar pustaka.
-- Alur ringkas (v1.7, bawaan): Identitas → Rapor (rencana tersusun otomatis) → Lengkapi (satu halaman: jumlah/bulan belanja, asal narasumber, profil, peluang/ancaman, SPMI) → Laporan. Mode rinci 7 langkah tetap tersedia lewat tombol "Periksa/ubah secara rinci".
+- Alur ringkas (v1.7, bawaan): Identitas → Rapor (rencana tersusun otomatis) → Lengkapi (satu halaman: jumlah/bulan belanja, asal narasumber, profil, peluang/ancaman) → Laporan. Mode rinci 7 langkah tetap tersedia lewat tombol "Periksa/ubah secara rinci".
 - Kemudahan (v1.6): tombol Susun Otomatis (Langkah 3–6 dari data Rapor), tombol asal narasumber untuk honor, panel "Yang belum lengkap" dengan tombol Perbaiki di setiap langkah, dan Analisis Lanjutan versi ringkas.
-- Analisis Lanjutan (v1.3): profil sekolah, pemetaan 8 SNP, SWOT, rekomendasi program, program kerja kepala sekolah, 7 KAIH, SPMI, dan saran. Pilihan klik dengan kotak "Lainnya"; isian awal otomatis dari data Rapor.
-- Unduhan: Laporan PBD format dokumen resmi (sampul dengan logo sekolah opsional, lembar pengesahan, kata pengantar, daftar isi, BAB I–X; Word A4, Times New Roman 12 pt, judul proporsional), RKJP dan ARKAS (Word dan Excel), File Kerja (.json). Tersedia pratinjau laporan di layar.
+- Analisis Lanjutan (v1.3): profil sekolah, pemetaan 8 SNP, SWOT, rekomendasi program, program kerja kepala sekolah, 7 KAIH, dan saran. Pilihan klik dengan kotak "Lainnya"; isian awal otomatis dari data Rapor.
+- Analisis otomatis dari data (v1.9, tanpa AI): keterkaitan akar masalah dengan kegiatan benahi, evaluasi perencanaan, saran, dan tindak lanjut langsung masuk ke laporan.
+- Unduhan (v1.9): Laporan PBD lengkap (Word A4, memuat RKJP dan ARKAS) dan file Rapor PBD resmi terisi (Excel). File Kerja disimpan dari tombol di bagian atas.
 
 Isi folder:
 
@@ -23,7 +24,7 @@ Isi folder:
 | `index.html` | Halaman aplikasi |
 | `style.css` | Tampilan |
 | `app.js` | Langkah 1–5 dan 7, perhitungan rambu |
-| `lanjut.js` | Langkah 6 Analisis Lanjutan (opsi, SNP, SWOT, SPMI, program kepala sekolah) |
+| `lanjut.js` | Langkah 6 Analisis Lanjutan (opsi, SNP, SWOT, program kepala sekolah) |
 | `export.js` | Pembuatan file Word dan Excel |
 | `rapor-terisi.js` | Pengisian lembar RKJP dan ARKAS di file Rapor PBD asli |
 | `data.js` | Data acuan: kode ARKAS, rincian belanja baku, padanan kegiatan, padanan indikator |
@@ -32,4 +33,4 @@ Isi folder:
 
 Angka batas aturan BOSP ada di bagian `ATURAN` pada `app.js` dan bisa diubah jika juknis berganti.
 
-Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 1.8, Desember 2026.
+Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 1.9, Desember 2026.

@@ -21,12 +21,39 @@ const safeName = s => String(s || 'Sekolah').replace(/[^A-Za-z0-9 _-]/g, '').tri
 const RAMBU_T = { B: 'Buku', P: 'Sarpras', H: 'Honor' };
 const rpn = n => Math.round(n || 0).toLocaleString('id-ID');
 const low1 = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
-const daftar = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1];
+const daftar = a => a.length <= 1 ? (a[0] || '') : a.length === 2 ? a.join(' dan ') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1];
 const pendekK = t => t.length > 160 ? t.slice(0, 160).replace(/\s+\S*$/, '') + '…' : t;
 const bul = a => a.length ? a.map(x => '• ' + x).join('\n') : '–';
 
 function dataURLtoBytes(u) { const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 function imgSize(u) { return new Promise(r => { const i = new Image(); i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => r({ w: 300, h: 100 }); i.src = u; }); }
+
+/* ================= ANALISIS OTOMATIS DARI DATA (tanpa AI) ================= */
+function analisis(S, c) {
+  const g = G();
+  const kaitan = S.pilihan.map(q => {
+    const x = g.indByKode(q.kode) || {}; const ks = S.kegiatan.filter(k => k.pilihanId === q.id);
+    const tanpa = ks.some(k => !k.akarId) ? [] : q.akar.filter(a => !ks.some(k => k.akarId === a.id));
+    const cat = !ks.length ? 'Belum ada kegiatan benahi.' : !q.akar.length ? 'Akar masalah belum ditetapkan.' : tanpa.length ? `Belum ada kegiatan khusus untuk: ${tanpa.map(a => a.label).join('; ')}.` : ks.every(k => k.aspek === 2) ? 'Selaras, tetapi bertumpu pada peningkatan kompetensi. Perlu penerapan di kelas dan pemantauan.' : 'Selaras dengan akar masalah.';
+    return [`${q.kode} ${x.nama || ''}`, bul(q.akar.map(a => a.label)), bul(ks.map(k => pendekK(g.istilah(k.nama)))), cat];
+  });
+  const evaluasi = [], saran = [], segera = [];
+  const nB = S.kegiatan.filter(k => k.biaya); const belum = nB.filter(k => !S.arkas.some(a => a.kegiatanId === k.id && g.num(a.jumlah) * g.num(a.harga) > 0));
+  evaluasi.push(belum.length ? `Anggaran belum selaras: ${belum.length} dari ${nB.length} kegiatan berbiaya belum memiliki nilai belanja.` : nB.length ? 'Seluruh kegiatan berbiaya sudah memiliki nilai belanja.' : 'Tidak ada kegiatan yang ditandai berbiaya.');
+  const so = g.sorotan().filter(i => !S.pilihan.some(q => q.kode === i.kode));
+  if (so.length) evaluasi.push(`Indikator yang perlu perhatian tetapi belum menjadi prioritas: ${daftar(so.slice(0, 6).map(i => `${i.kode} ${i.nama} (${i.kategori || '–'} ${i.skorT})`))}.`);
+  const kosong = S.pilihan.filter(q => !String(q.refleksi || '').trim());
+  if (kosong.length) evaluasi.push(`Refleksi sekolah belum diisi pada ${daftar(kosong.map(q => q.kode))}, sehingga akar masalah masih perlu diuji dengan kondisi nyata.`);
+  const d19 = g.indByKode('D.19'); if (d19 && d19.kategori === 'Kurang' && d19.delta == null) evaluasi.push('D.19 berkategori Kurang dan tidak memiliki data perubahan, sehingga trennya belum dapat disimpulkan.');
+  const e2 = g.indByKode('E.2'), e21 = g.indByKode('E.2.1'); if (e2 && e21 && e2.kategori === 'Baik' && e21.skor === 0) evaluasi.push(`Data anggaran perlu diverifikasi: E.2 berkategori Baik (${e2.skorT}), sedangkan E.2.1 bernilai ${e21.skorT}.`);
+  const lemah = k => { const i = g.indByKode(k); return i && (i.kategori === 'Kurang' || (i.delta || 0) <= -10); };
+  if (lemah('D.4.6')) saran.push('Menerapkan disiplin positif tanpa hukuman fisik dan memantau pelaksanaannya.');
+  if (lemah('D.4.7') || lemah('D.4.8')) { saran.push('Menyusun prosedur pelaporan dan perlindungan murid sesuai Permendikdasmen Nomor 6 Tahun 2026 tentang Budaya Sekolah Aman dan Nyaman.'); }
+  if (lemah('D.4.6') || lemah('D.4.7') || lemah('D.4.8')) segera.push('Segera menelusuri kondisi keamanan murid; setiap dugaan kekerasan ditangani tanpa menunggu jadwal program, sesuai ketentuan yang berlaku.');
+  if (lemah('D.10.1') || lemah('D.10.2')) saran.push('Memetakan kebutuhan murid penyandang disabilitas serta murid cerdas dan bakat istimewa, lalu menerapkan pembelajaran berdiferensiasi.');
+  if (lemah('E.7')) saran.push('Memprioritaskan perbaikan dan pemeliharaan fasilitas sesuai batas anggaran sarana prasarana.');
+  return { kaitan, evaluasi, saran, segera };
+}
 
 /* ================= MODEL LAPORAN ================= */
 function model(S, lampiranSaja) {
@@ -73,13 +100,13 @@ function model(S, lampiranSaja) {
       ['Harga satuan tidak melebihi SSH', c.lewat ? `${c.lewat} baris melebihi` : 'Sesuai'],
       ['Rambu BOSP (buku, sarpras, honor)', !pg ? 'Pagu belum diisi' : [c.P <= .2 * pg, c.H <= c.honorMax * pg].every(Boolean) ? 'Sesuai' + (c.B < .1 * pg ? '; buku dipenuhi dari belanja rutin' : '') : 'Ada yang melebihi'],
       ['Tidak ada kegiatan yang dilarang', c.larang.length ? `${c.larang.length} baris` : 'Sesuai'],
-      ['Program kerja dan rencana evaluasi (SPMI)', lj && ((S.lanjut || {}).spmi || {}).tpmps ? 'Terisi' : 'Perlu dilengkapi']];
+      ['Program kerja dan rencana evaluasi', lj && (((S.lanjut || {}).kepsek || {}).prog || []).length ? 'Terisi' : 'Perlu dilengkapi']];
     tbl(['No', 'Aspek verifikasi', 'Hasil cek aplikasi', 'Penilaian pengawas', 'Catatan'], vk.map((r, i) => [i + 1, r[0], r[1], '☐ Sesuai\n☐ Perbaiki', '']), [550, 3300, 2000, 1750, W_P - 7600], { size: 18 });
     tbl(['Rekomendasi pengawas'], [['\n\n\n']], [W_P], { size: 20 });
     add({ t: 'signOne', pos: 'R', lines: [`${I.tempat || 'Kudus'}, ${I.tglVerif ? tglX(I.tglVerif) : '.............................'}`, 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], ttd: 'ttdPengawas' });
     add({ t: 'hc', text: 'KATA PENGANTAR', pb: true });
     p(`Puji syukur ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat-Nya sehingga Laporan Perencanaan Berbasis Data (PBD) dan Rancangan ARKAS ${nama} Tahun Anggaran ${I.tahun} dapat diselesaikan.`, { just: true, indent: true });
-    p(`Laporan ini disusun berdasarkan Rapor Pendidikan Tahun ${R.tahun} sebagai dasar penyusunan Rencana Kerja Jangka Pendek (RKJP) dan Rencana Kegiatan dan Anggaran Sekolah (RKAS). Isinya meliputi profil sekolah, analisis capaian Rapor Pendidikan dan pemetaan delapan Standar Nasional Pendidikan, identifikasi masalah dan akar masalah, analisis SWOT, rekomendasi program, RKJP, rancangan ARKAS, program kerja kepala sekolah, serta evaluasi melalui Sistem Penjaminan Mutu Internal.`, { just: true, indent: true });
+    p(`Laporan ini disusun berdasarkan Rapor Pendidikan Tahun ${R.tahun} sebagai dasar penyusunan Rencana Kerja Jangka Pendek (RKJP) dan Rencana Kegiatan dan Anggaran Sekolah (RKAS). Isinya meliputi profil sekolah, analisis capaian Rapor Pendidikan dan pemetaan delapan Standar Nasional Pendidikan, identifikasi masalah dan akar masalah, analisis SWOT, rekomendasi program, RKJP, rancangan ARKAS, program kerja kepala sekolah, serta evaluasi dan tindak lanjut.`, { just: true, indent: true });
     p(`Terima kasih kami sampaikan kepada pengawas sekolah, guru dan tenaga kependidikan, komite sekolah, orang tua murid, serta semua pihak yang telah berpartisipasi dalam proses refleksi dan penyusunan rencana ini.`, { just: true, indent: true });
     p(`Kami menyadari laporan ini masih memiliki kekurangan. Saran dan masukan sangat kami harapkan untuk perbaikan pada siklus perencanaan berikutnya. Semoga laporan ini bermanfaat bagi peningkatan mutu layanan pendidikan di ${nama}.`, { just: true, indent: true });
     add({ t: 'signKS' });
@@ -95,9 +122,9 @@ function model(S, lampiranSaja) {
     p(`Perencanaan Berbasis Data (PBD) adalah proses menyusun rencana perbaikan layanan pendidikan berdasarkan data Rapor Pendidikan dan data lain yang dikumpulkan sekolah. Laporan ini disusun mengikuti siklus identifikasi, refleksi, dan benahi, kemudian dituangkan dalam Rencana Kerja Jangka Pendek (RKJP) dan rancangan Rencana Kegiatan dan Anggaran Sekolah (ARKAS) Tahun Anggaran ${I.tahun}.`, { just: true });
     p(`Rapor Pendidikan ${R.tahun} ${nama} memuat ${g.indSD().length} indikator jenjang SD: ${rk.Baik} berkategori Baik, ${rk.Sedang} Sedang, ${rk.Kurang} Kurang, dan ${rk['Tidak tersedia']} tidak tersedia. Data ini menjadi dasar penetapan ${S.pilihan.length} indikator prioritas yang dibenahi pada tahun anggaran ${I.tahun}.`, { just: true });
     h2('1.2 Tujuan');
-    list([`Memetakan capaian mutu sekolah berdasarkan Rapor Pendidikan ${R.tahun} dan kondisi nyata sekolah.`, 'Mengidentifikasi masalah prioritas beserta akar masalahnya.', `Menyusun RKJP dan rancangan ARKAS Tahun Anggaran ${I.tahun} yang selaras dengan prioritas perbaikan.`, 'Menjadi dasar pemantauan dan evaluasi peningkatan mutu melalui siklus Sistem Penjaminan Mutu Internal (SPMI).'], true);
+    list([`Memetakan capaian mutu sekolah berdasarkan Rapor Pendidikan ${R.tahun} dan kondisi nyata sekolah.`, 'Mengidentifikasi masalah prioritas beserta akar masalahnya.', `Menyusun RKJP dan rancangan ARKAS Tahun Anggaran ${I.tahun} yang selaras dengan prioritas perbaikan.`, 'Menjadi dasar pemantauan dan evaluasi peningkatan mutu secara berkala.'], true);
     h2('1.3 Dasar hukum');
-    list(['Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional.', 'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 4 Tahun 2022.', 'Permendikbud Nomor 28 Tahun 2016 tentang Sistem Penjaminan Mutu Pendidikan Dasar dan Menengah.', 'Permendikbudristek Nomor 9 Tahun 2022 tentang Evaluasi Sistem Pendidikan oleh Pemerintah Pusat dan Pemerintah Daerah.', 'Permendikdasmen Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan.', 'Kode Referensi Kegiatan ARKAS 4 dan Standar Satuan Harga (SSH) Kabupaten Kudus Tahun 2027.'], true);
+    list(['Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional.', 'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 4 Tahun 2022.', 'Permendikdasmen Nomor 6 Tahun 2026 tentang Budaya Sekolah Aman dan Nyaman.', 'Permendikbudristek Nomor 9 Tahun 2022 tentang Evaluasi Sistem Pendidikan oleh Pemerintah Pusat dan Pemerintah Daerah.', 'Permendikdasmen Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan.', 'Kode Referensi Kegiatan ARKAS 4 dan Standar Satuan Harga (SSH) Kabupaten Kudus Tahun 2027.'], true);
 
     /* BAB 2 */
     h1('BAB 2 PROFIL SEKOLAH');
@@ -188,6 +215,9 @@ function model(S, lampiranSaja) {
     p('Setiap indikator prioritas dijabarkan menjadi program/kegiatan benahi dengan target dan alat ukur keberhasilan. Rincian pelaksanaan tercantum pada RKJP (BAB 7) dan pembiayaannya pada rancangan ARKAS (BAB 8).', { just: true });
     if (lj) tbl(['No', 'Prioritas', 'Program/kegiatan benahi', 'Target', 'Alat ukur', 'Penanggung jawab / waktu'], lj.rekRows().map((r, i) => [i + 1, `${r.p.kode} ${r.x.nama || ''}`, bul(r.keg), bul(r.target), bul(r.ukur), [r.pj, r.waktu].filter(Boolean).join('\n') || '–']), [600, 1600, 2600, 1550, 1550, W_P - 7900], { size: 17 });
 
+    h2('Keterkaitan akar masalah dengan kegiatan benahi');
+    tbl(['Prioritas', 'Akar masalah', 'Kegiatan benahi', 'Catatan kesesuaian'], analisis(S, c).kaitan, [1700, 2500, 3200, W_P - 7400], { size: 18 });
+
   }
 
   /* RKJP & ARKAS (lanskap) */
@@ -260,18 +290,14 @@ function model(S, lampiranSaja) {
       const part = ['Baik', 'Perlu penguatan', 'Perlu perbaikan', 'Data tidak tersedia'].filter(k => hit[k]).map(k => `${k.toLowerCase()}: ${hit[k].length} standar (${hit[k].join(', ')})`);
       p(`Pemetaan pada delapan Standar Nasional Pendidikan menunjukkan status ${part.join('; ')}.`, { just: true });
     }
-    h2('10.2 Evaluasi dan Sistem Penjaminan Mutu Internal (SPMI)');
-    if (lj) {
-      const sp = (S.lanjut || {}).spmi || {}; const O = lj.OPSI.spmi;
-      tbl(['Langkah SPMI', 'Status', 'Bukti'], O.map((s, i) => s.auto ? [`${i + 1}. ${s.n}`, 'Sudah', s.auto.replace(/^Sudah: /, '')] : [`${i + 1}. ${s.n}`, sp['s' + s.key] || 'Belum diisi', bul((sp['b' + s.key] || []).concat(lj.lainList('spmiB' + s.key)))]), [3300, 1500, W_P - 4800], { size: 18 });
-      const tp = sp.tpmps;
-      p(tp === 'Sudah ada SK dan aktif' ? 'Sekolah telah memiliki TPMPS yang ditetapkan dengan SK dan aktif menjalankan siklus penjaminan mutu.' : tp === 'Ada SK tetapi belum aktif' ? 'Sekolah telah memiliki SK TPMPS, tetapi tim belum aktif; tim perlu diaktifkan untuk mengawal pelaksanaan rencana ini.' : tp === 'Belum ada' ? 'Sekolah belum membentuk TPMPS; pembentukan tim menjadi langkah awal tindak lanjut.' : 'Status TPMPS belum diisi sekolah.', { just: true, before: 80 });
-    }
+    h2('10.2 Evaluasi perencanaan');
+    const an = analisis(S, c);
+    list(an.evaluasi);
     p('Evaluasi dilakukan setiap akhir semester dengan alat ukur yang ditetapkan pada BAB 6. Hasil evaluasi dibahas bersama guru dan komite untuk menyesuaikan kegiatan pada semester berikutnya, dan dampaknya dibandingkan dengan capaian Rapor Pendidikan tahun berikutnya.', { just: true });
     h2('10.3 Saran');
-    list(lj ? lj.saranTeks() : [], true);
+    list([...an.saran, ...(lj ? lj.saranTeks() : [])], true);
     h2('10.4 Tindak lanjut');
-    list(['Menyosialisasikan hasil PBD, RKJP, dan rancangan anggaran kepada guru, tenaga kependidikan, dan komite sekolah dalam rapat penyusunan RKAS.',
+    list([...an.segera, 'Menyosialisasikan hasil PBD, RKJP, dan rancangan anggaran kepada guru, tenaga kependidikan, dan komite sekolah dalam rapat penyusunan RKAS.',
       'Menyesuaikan harga satuan dengan Standar Satuan Harga Kabupaten Kudus dan melengkapi belanja operasional rutin hingga seluruh pagu teranggarkan.',
       'Bendahara menginput kegiatan ke Kertas Kerja ARKAS 4 sesuai kode referensi, rekening belanja, dan bulan pelaksanaan.',
       'Kepala sekolah memantau pelaksanaan kegiatan benahi melalui observasi kelas, refleksi guru, dan bukti hasil belajar murid.',
@@ -292,7 +318,6 @@ function model(S, lampiranSaja) {
       if (turun.length) p(`Penurunan terjadi pada ${turun.length} indikator, terbesar pada ${daftar(turun.slice(0, 3).map(i => low1(i.nama)))}. Indikator yang turun dan belum menjadi prioritas tetap dipantau agar tidak berlanjut pada tahun berikutnya.`, { just: true });
       if (naik.length) p(`Kenaikan terjadi pada ${naik.length} indikator, antara lain ${daftar(naik.slice(0, 3).map(i => low1(i.nama)))}. Praktik baik yang mendorong kenaikan ini perlu dipertahankan dan dibagikan kepada seluruh guru.`, { just: true });
     }
-    if ((S.catatanAI || '').trim()) { h2('Catatan analisis tambahan'); g.istilah(S.catatanAI).split(/\n+/).filter(Boolean).forEach(t => p(t, { just: true })); }
   }
   if (!lampiranSaja) {
     add({ t: 'hc', text: 'GLOSARIUM', pb: true });
@@ -306,14 +331,12 @@ function model(S, lampiranSaja) {
       ['RKAS', 'Rencana Kegiatan dan Anggaran Sekolah untuk satu tahun anggaran.'],
       ['RKJP', 'Rencana Kerja Jangka Pendek, rencana kerja satu tahun hasil PBD.'],
       ['SNP', 'Standar Nasional Pendidikan, kriteria minimal sistem pendidikan.'],
-      ['SPMI', 'Sistem Penjaminan Mutu Internal yang dijalankan sekolah.'],
-      ['SSH', 'Standar Satuan Harga, batas harga barang dan jasa yang ditetapkan pemerintah daerah.'],
-      ['TPMPS', 'Tim Penjamin Mutu Pendidikan Sekolah.']], [2000, W_P - 2000], { size: 20 });
+      ['SSH', 'Standar Satuan Harga, batas harga barang dan jasa yang ditetapkan pemerintah daerah.']], [2000, W_P - 2000], { size: 20 });
     add({ t: 'hc', text: 'DAFTAR PUSTAKA', pb: true });
     list(['Kementerian Pendidikan Dasar dan Menengah. (2026). Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 8 Tahun 2026 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan. Jakarta: Kemendikdasmen.',
       'Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi. (2022). Peraturan Menteri Nomor 9 Tahun 2022 tentang Evaluasi Sistem Pendidikan oleh Pemerintah Pusat dan Pemerintah Daerah. Jakarta: Kemendikbudristek.',
       `Kementerian Pendidikan Dasar dan Menengah. (${R.tahun}). Rapor Pendidikan ${nama} Tahun ${R.tahun}. Jakarta: Kemendikdasmen.`,
-      'Kementerian Pendidikan dan Kebudayaan. (2016). Peraturan Menteri Nomor 28 Tahun 2016 tentang Sistem Penjaminan Mutu Pendidikan Dasar dan Menengah. Jakarta: Kemendikbud.',
+      'Kementerian Pendidikan Dasar dan Menengah. (2026). Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 6 Tahun 2026 tentang Budaya Sekolah Aman dan Nyaman. Jakarta: Kemendikdasmen.',
       'Pemerintah Kabupaten Kudus. (2026). Standar Satuan Harga Kabupaten Kudus Tahun Anggaran 2027. Kudus: Pemerintah Kabupaten Kudus.',
       'Republik Indonesia. (2021). Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan. Jakarta: Sekretariat Negara.'], false);
   }

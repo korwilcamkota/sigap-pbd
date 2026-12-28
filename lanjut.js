@@ -1,4 +1,4 @@
-/* SIGAP PBD — Langkah Analisis Lanjutan: profil, 8 SNP, SWOT, SPMI, rekomendasi program,
+/* SIGAP PBD — Langkah Analisis Lanjutan: profil, 8 SNP, SWOT, rekomendasi program,
    program kerja kepala sekolah, 7 KAIH, dan saran. Isian otomatis dari data Rapor; sekolah memilih/mengubah. */
 (function () {
 'use strict';
@@ -14,7 +14,7 @@ const OPSI = {
   snp: [
     { n: 'Standar Kompetensi Lulusan', k: ['A.1', 'A.2', 'A.3', 'D.19'], f: ['Pembelajaran belum terdiferensiasi sesuai kemampuan murid', 'Pembiasaan membaca/berhitung belum rutin', 'Dukungan belajar di rumah terbatas', 'Program pembiasaan karakter/7 KAIH belum terjadwal'] },
     { n: 'Standar Isi', k: ['D.1.4', 'D.1.5'], f: ['KSP belum ditelaah ulang', 'Guru belum memahami CP/ATP', 'Bahan ajar bahasa daerah terbatas'] },
-    { n: 'Standar Proses', k: ['D.1.1', 'D.1.2', 'D.1.3', 'D.2', 'D.4', 'D.6', 'D.8', 'D.10', 'D.18'], f: ['Metode pembelajaran masih berpusat pada guru', 'Manajemen kelas/disiplin positif belum konsisten', 'Komunitas belajar belum rutin', 'TPPK belum optimal', 'Layanan murid berkebutuhan khusus belum memadai'] },
+    { n: 'Standar Proses', k: ['D.1.1', 'D.1.2', 'D.1.3', 'D.2', 'D.4', 'D.6', 'D.8', 'D.10', 'D.18'], f: ['Metode pembelajaran masih berpusat pada guru', 'Manajemen kelas/disiplin positif belum konsisten', 'Komunitas belajar belum rutin', 'Budaya sekolah aman dan nyaman belum optimal', 'Layanan murid berkebutuhan khusus belum memadai'] },
     { n: 'Standar Penilaian', k: ['D.1.6'], f: ['Asesmen diagnostik belum dilakukan', 'Hasil asesmen belum dipakai untuk perbaikan pembelajaran', 'Umpan balik kepada murid terbatas'] },
     { n: 'Standar Pendidik dan Tenaga Kependidikan', k: ['C.3', 'C.4'], f: ['Pelatihan belum sesuai kebutuhan guru', 'Guru merangkap/jumlah guru kurang', 'Pemanfaatan Rumah Pendidikan belum optimal'] },
     { n: 'Standar Sarana dan Prasarana', k: ['E.6', 'E.7'], f: ['Rasio buku belum terpenuhi', 'Ruang rusak/kurang layak', 'Sanitasi belum memadai', 'Perawatan belum terjadwal'] },
@@ -27,14 +27,6 @@ const OPSI = {
   swotO: ['Dukungan komite dan orang tua', 'Program pelatihan PBG Kabupaten Kudus', 'Bakti Pendidikan Djarum Foundation', 'Program peningkatan mutu Disdikpora (mis. CERMAT)', 'Kegiatan gugus/KKG', 'Platform Rumah Pendidikan', 'Kerja sama perguruan tinggi', 'Dukungan pemerintah desa/kelurahan dan tokoh masyarakat', 'Kerja sama puskesmas', 'BOS Kinerja'],
   swotT: ['Jumlah murid baru menurun/persaingan', 'Penggunaan gawai berlebihan', 'Pendampingan belajar di rumah kurang', 'Mutasi atau pensiun guru', 'Perubahan kebijakan', 'Risiko bencana (banjir)', 'Pengaruh lingkungan luar sekolah (perundungan, rokok)', 'Masalah gizi dan kesehatan'],
   status: ['Sudah berjalan', 'Sebagian', 'Belum'],
-  spmi: [
-    { n: 'Pemetaan mutu', auto: 'Sudah: analisis Rapor Pendidikan dalam laporan ini' },
-    { n: 'Perencanaan peningkatan mutu', auto: 'Sudah: RKJP dan rancangan ARKAS dalam laporan ini' },
-    { n: 'Pelaksanaan rencana peningkatan mutu', key: '3', b: ['SK TPMPS', 'Jadwal kegiatan', 'Notulen komunitas belajar', 'Dokumentasi kegiatan'] },
-    { n: 'Evaluasi/monitoring pelaksanaan', key: '4', b: ['Instrumen supervisi', 'Laporan evaluasi semester', 'Rapat evaluasi bersama komite', 'Hasil asesmen sumatif'] },
-    { n: 'Penetapan standar mutu baru', key: '5', b: ['Revisi KSP', 'SK standar mutu', 'Target mutu tahun berikutnya', 'Rencana tindak lanjut'] }
-  ],
-  tpmps: ['Sudah ada SK dan aktif', 'Ada SK tetapi belum aktif', 'Belum ada'],
   target: ['Kategori naik satu tingkat', 'Skor naik ≥5 poin', 'Skor naik ≥10 poin', 'Proporsi murid di bawah kompetensi minimum turun', 'Tidak ada kasus baru (iklim keamanan)', 'Kegiatan terlaksana 100%'],
   ukur: ['Rapor Pendidikan tahun berikutnya', 'Asesmen diagnostik/sumatif', 'Survei lingkungan belajar internal', 'Jurnal 7 KAIH', 'Observasi kelas/supervisi', 'Daftar hadir/notulen komunitas belajar'],
   kepsek: [
@@ -47,7 +39,7 @@ const OPSI = {
     { n: 'Kemitraan orang tua dan komite', p: ['E.1'] },
     { n: 'Tata kelola keuangan transparan dan digital', p: ['E.2', 'E.3'] },
     { n: 'Pemeliharaan sarana prasarana', p: ['E.6', 'E.7'] },
-    { n: 'Penguatan budaya mutu (SPMI)', p: [] }
+    { n: 'Monitoring dan evaluasi program sekolah', p: [] }
   ],
   waktu: ['Semester 1', 'Semester 2', 'Sepanjang tahun'],
   kaih: [
@@ -60,12 +52,12 @@ const OPSI = {
     { n: 'Kesepakatan jam tidur dan bangun bersama orang tua', k: ['D.19.1', 'D.19.7'] },
     { n: 'Apresiasi murid berkebiasaan baik', k: ['D.19.1', 'D.19.2', 'D.19.3', 'D.19.4', 'D.19.5', 'D.19.6', 'D.19.7'], semua: true }
   ],
-  saran: ['Memperkuat supervisi akademik', 'Melibatkan orang tua secara rutin', 'Memanfaatkan Rumah Pendidikan', 'Memperluas kemitraan eksternal', 'Digitalisasi administrasi', 'Memperkuat TPMPS']
+  saran: ['Memperkuat supervisi akademik', 'Melibatkan orang tua secara rutin', 'Memanfaatkan Rumah Pendidikan', 'Memperluas kemitraan eksternal', 'Digitalisasi administrasi']
 };
 
 /* ---------- state ---------- */
 function def() {
-  return { profil: { lingk: [], ortu: '', unggul: [], fasilitas: [] }, snp: {}, swot: { S: [], W: [], O: [], T: [] }, spmi: { s3: '', b3: [], s4: '', b4: [], s5: '', b5: [], tpmps: '' }, rek: {}, kepsek: { prog: [], waktu: {} }, kaih: { prog: [] }, saran: [], lain: {}, init: {} };
+  return { profil: { lingk: [], ortu: '', unggul: [], fasilitas: [] }, snp: {}, swot: { S: [], W: [], O: [], T: [] }, rek: {}, kepsek: { prog: [], waktu: {} }, kaih: { prog: [] }, saran: [], lain: {}, init: {} };
 }
 const cocok = (kode, pre) => kode === pre || kode.startsWith(pre + '.');
 function ensure() {
@@ -73,7 +65,7 @@ function ensure() {
   if (!S.lanjut) S.lanjut = d;
   const L = S.lanjut;
   Object.keys(d).forEach(k => { if (L[k] == null) L[k] = d[k]; });
-  ['profil', 'swot', 'spmi', 'kepsek', 'kaih'].forEach(k => Object.keys(d[k]).forEach(j => { if (L[k][j] == null) L[k][j] = d[k][j]; }));
+  ['profil', 'swot', 'kepsek', 'kaih'].forEach(k => Object.keys(d[k]).forEach(j => { if (L[k][j] == null) L[k][j] = d[k][j]; }));
   for (let i = 0; i < 8; i++) if (!L.snp[i]) L.snp[i] = { kondisi: '', faktor: [] };
   if (!S.rapor) return L;
   const pil = S.pilihan;
@@ -108,7 +100,7 @@ function ensure() {
     if (ada(/^(C\.|D\.2|E\.2\.1)/)) s.push(2);
     if (ada(/^(E\.[67]|D\.4)(\.|$)/)) s.push(3);
     if (ada(/^E\.3/)) s.push(4);
-    s.push(5); L.saran = s.map(i => OPSI.saran[i]); L.init.saran = true;
+    L.saran = s.map(i => OPSI.saran[i]); L.init.saran = true;
   }
   return L;
 }
@@ -126,8 +118,14 @@ function swotAuto() {
 }
 const isKode = v => /^[A-E]\.\d/.test(v);
 const lainList = key => String((G().S.lanjut.lain || {})[key] || '').split(/;|\n/).map(x => x.trim()).filter(Boolean);
+function otomatisOT(q) { // dipakai hanya bila sekolah belum memilih peluang/ancaman
+  if (q === 'O') return ['Platform Rumah Pendidikan', 'Kegiatan gugus/KKG', 'Dukungan komite dan orang tua'];
+  const turun = G().indSD().filter(i => i.kode.split('.').length === 2 && (i.delta || 0) < 0).sort((a, b) => a.delta - b.delta).slice(0, 2);
+  return turun.length ? turun.map(i => `Berlanjutnya penurunan ${i.kode} ${i.nama}`) : ['Capaian yang tidak dipantau secara berkala dapat menurun'];
+}
 function swotTeks(q) { // daftar teks S/W/O/T terpilih
   const L = ensure(); const g = G();
+  if ((q === 'O' || q === 'T') && !L.swot[q].length && !lainList('swot' + q).length) return otomatisOT(q);
   return L.swot[q].map(v => isKode(v) ? (g.indByKode(v) ? lbl(g.indByKode(v)) : v) : v).concat(lainList('swot' + q));
 }
 function snpRingkas() {
@@ -189,7 +187,7 @@ function kepsekRows() {
     const ind = o.p.map(k => g.indByKode(k)).filter(Boolean).map(x => `${x.kode} ${x.nama} (${x.kategori || '–'})`);
     const pil = o.p.length ? g.S.pilihan.filter(p => o.p.some(pre => cocok(p.kode, pre))) : g.S.pilihan;
     const keg = pil.flatMap(p => kegNama(p));
-    return { n: o.n, ind: o.p.length ? ind : ['Semua indikator prioritas'], keg: o.p.length ? keg.map(k => pendek(k, 110)) : ['Pemantauan seluruh kegiatan RKJP melalui siklus SPMI'], waktu: L.kepsek.waktu[i] || 'Sepanjang tahun' }; }).filter(Boolean);
+    return { n: o.n, ind: o.p.length ? ind : ['Semua indikator prioritas'], keg: o.p.length ? keg.map(k => pendek(k, 110)) : ['Pemantauan seluruh kegiatan RKJP secara berkala'], waktu: L.kepsek.waktu[i] || 'Sepanjang tahun' }; }).filter(Boolean);
   lainList('kepsek').forEach(t => rows.push({ n: t, ind: ['Ditetapkan sekolah'], keg: [], waktu: 'Sepanjang tahun' }));
   return rows;
 }
@@ -211,9 +209,8 @@ function saranTeks() {
     'Memanfaatkan Rumah Pendidikan': 'Guru memanfaatkan Rumah Pendidikan untuk pelatihan mandiri, referensi perangkat ajar, dan berbagi praktik baik dalam komunitas belajar sekolah.',
     'Memperluas kemitraan eksternal': 'Sekolah memperluas kemitraan dengan pemerintah desa/kelurahan, puskesmas, perguruan tinggi, dunia usaha, dan program Disdikpora untuk mendukung kegiatan benahi yang tidak seluruhnya dapat dibiayai BOSP.',
     'Digitalisasi administrasi': 'Sekolah menata administrasi secara digital, termasuk dokumen perencanaan, bukti pelaksanaan, dan pelaporan anggaran, agar mudah dipantau dan dipertanggungjawabkan.',
-    'Memperkuat TPMPS': 'Tim Penjamin Mutu Pendidikan Sekolah (TPMPS) diperkuat dengan pembagian tugas yang jelas untuk memantau pelaksanaan RKJP, mengumpulkan bukti, dan menyusun evaluasi setiap semester.'
   };
-  return L.saran.map(s => M[s] || s).concat(lainList('saran'));
+  return L.saran.filter(s => s !== 'Memperkuat TPMPS').map(s => M[s] || s).concat(lainList('saran'));
 }
 
 /* ---------- tampilan ---------- */
@@ -231,7 +228,7 @@ function render() {
   const L = ensure(); const full = L.tampil === 'semua';
   const modeBtn = `<div class="modebar"><span class="small">${full ? 'Menampilkan semua bagian.' : 'Versi ringkas: hanya bagian yang perlu diisi sekolah.'}</span> <button class="btn sm" type="button" data-lanjutmode="${full ? 'ringkas' : 'semua'}">${full ? 'Tampilkan versi ringkas' : 'Tampilkan semua bagian'}</button></div>`;
   const h0 = `<h1>Langkah 6 · Analisis Lanjutan</h1>
-  <p class="lead">${full ? 'Bagian ini melengkapi laporan PBD: profil, pemetaan 8 SNP, SWOT, SPMI, rekomendasi program, program kerja kepala sekolah, dan 7 KAIH. Isian awal disusun otomatis dari data Rapor dan pilihan di langkah sebelumnya. <b>Klik pilihan yang sesuai kondisi sekolah</b>; gunakan kotak “Lainnya” bila pilihan belum ada.' : 'Cukup <b>klik pilihan yang sesuai kondisi sekolah</b> pada tiga bagian di bawah ini. Bagian lain laporan (8 SNP, target program, program kepala sekolah, 7 KAIH, saran) <b>sudah terisi otomatis dari data Rapor</b> dan boleh dibiarkan.'}</p>${modeBtn}`;
+  <p class="lead">${full ? 'Bagian ini melengkapi laporan PBD: profil, pemetaan 8 SNP, SWOT, rekomendasi program, program kerja kepala sekolah, dan 7 KAIH. Isian awal disusun otomatis dari data Rapor dan pilihan di langkah sebelumnya. <b>Klik pilihan yang sesuai kondisi sekolah</b>; gunakan kotak “Lainnya” bila pilihan belum ada.' : 'Cukup <b>klik pilihan yang sesuai kondisi sekolah</b> pada tiga bagian di bawah ini. Bagian lain laporan (8 SNP, target program, program kepala sekolah, 7 KAIH, saran) <b>sudah terisi otomatis dari data Rapor</b> dan boleh dibiarkan.'}</p>${modeBtn}`;
   v.innerHTML = h0 + badan(full, false);
 }
 /* isi bagian Analisis Lanjutan; embed = disisipkan di halaman Lengkapi (alur ringkas) */
@@ -284,14 +281,8 @@ function badan(full, embed) {
     ${chips('lanjut.kaih.prog', OPSI.kaih.map((o, i) => [String(i), o.n, o.semua ? 'Semua kebiasaan' : o.k.map(k => { const x = g.indByKode(k); return x ? `${x.nama}: ${x.kategori || '–'}` : k; }).join(', ')]), L.kaih.prog.map(String))}${lainInput('kaih')}</div>`;
 
   }
-  h += `<div class="card sec"><h2>${full ? 'G' : '3'}. Evaluasi SPMI</h2><p class="small">Langkah 1 dan 2 sudah terpenuhi oleh laporan ini. Isi status langkah 3–5${full ? ' dan bukti yang tersedia' : ''}.</p>`;
-  OPSI.spmi.forEach((s, i) => { if (s.auto && !full) return; h += `<div class="snp"><div class="snp-h"><b>Langkah ${i + 1}. ${esc(s.n)}</b></div>`;
-    if (s.auto) h += `<div class="small">${esc(s.auto)}</div>`;
-    else h += `<div class="q">Status</div>${chips('lanjut.spmi.s' + s.key, strOpts(OPSI.status), L.spmi['s' + s.key], { radio: true })}${full ? `<div class="q">Bukti tersedia</div>${chips('lanjut.spmi.b' + s.key, strOpts(s.b), L.spmi['b' + s.key])}${lainInput('spmiB' + s.key, 'Bukti lain (isi sendiri)')}` : ''}`;
-    h += `</div>`; });
-  h += `<div class="q">Tim Penjamin Mutu Pendidikan Sekolah (TPMPS)</div>${chips('lanjut.spmi.tpmps', strOpts(OPSI.tpmps), L.spmi.tpmps, { radio: true })}</div>`;
 
-  if (full) h += `<div class="card sec"><h2>H. Penekanan saran</h2>${chips('lanjut.saran', strOpts(OPSI.saran), L.saran)}${lainInput('saran', 'Saran lain (isi sendiri; pisahkan dengan titik koma)')}</div>`;
+  if (full) h += `<div class="card sec"><h2>G. Penekanan saran</h2>${chips('lanjut.saran', strOpts(OPSI.saran), L.saran)}${lainInput('saran', 'Saran lain (isi sendiri; pisahkan dengan titik koma)')}</div>`;
   else {
     const sn = snpRingkas(); const nPerbaikan = sn.filter(x => x.status === 'Perlu perbaikan').length;
     h += `<div class="card sec auto"><h2>Sudah terisi otomatis</h2><ul class="small">

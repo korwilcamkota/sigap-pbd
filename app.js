@@ -68,7 +68,7 @@ function terapkanDefault(a) {
 const blank = () => ({
   app: 'SIGAP-PBD', v: 1, step: 0, disimpan: null,
   identitas: { nama: '', npsn: '', status: 'negeri', murid: '', rombel: '', pagu: '', tahun: '2027', kepsek: '', nipKepsek: '', pengawas: '', nipPengawas: '', tempat: 'Kudus', kecamatan: 'Kota', tanggal: '', ttdKepsek: '', ttdPengawas: '', logo: '', komite: '', bendahara: '', nipBendahara: '', tim: '', visi: '', misi: '', tujuan: '', tglVerif: '' },
-  rapor: null, pilihan: [], kegiatan: [], arkas: [], honorCek: { asn: false, dapodik: false, nuptk: false, tpg: false }, catatanAI: '', lanjut: null
+  rapor: null, pilihan: [], kegiatan: [], arkas: [], honorCek: { asn: false, dapodik: false, nuptk: false, tpg: false }, lanjut: null
 });
 let S = load() || blank();
 /* Sesuaikan isian ARKAS lama dengan SSH tahun berjalan: nama yang masih ada diperbarui batas harga & rekeningnya,
@@ -312,11 +312,9 @@ function kurang(step) {
     grp('Bulan belum dipilih', idx(a => !a.bulan), Object.assign({ f: ai => `[data-p="arkas.${ai}.bulan"]` }, baris));
     grp('Harga belum diisi', idx(a => !isNara(a) && !num(a.harga)), Object.assign({ f: ai => `[data-p="arkas.${ai}.harga"]` }, baris));
   } else if (step === 5) {
-    const LJ = S.lanjut || {}; const pr = LJ.profil || {}; const sw = LJ.swot || {}; const sp = LJ.spmi || {};
+    const LJ = S.lanjut || {}; const pr = LJ.profil || {}; const sw = LJ.swot || {};
     if (!((pr.lingk || []).length || pr.ortu || (pr.unggul || []).length)) add('Profil sekolah belum dipilih', '[data-chip="lanjut.profil.lingk"]');
     if (!(sw.O || []).length || !(sw.T || []).length) add('Peluang dan ancaman (SWOT) belum dipilih', `[data-chip="lanjut.swot.${(sw.O || []).length ? 'T' : 'O'}"]`);
-    const spk = ['s3', 's4', 's5', 'tpmps'].find(k => !sp[k]);
-    if (spk) add('Status SPMI/TPMPS belum lengkap', `[data-chip="lanjut.spmi.${spk}"]`);
   }
   return L;
 }
@@ -493,7 +491,7 @@ function autoCard() {
     <li>Langkah 3: ${A.p} indikator prioritas beserta akar masalahnya.</li>
     <li>Langkah 4: ${A.k} kegiatan benahi, lengkap dengan penanggung jawab dan waktu (silakan disesuaikan).</li>
     <li>Langkah 5: ${S.arkas.length} baris rincian ARKAS. ${n5 ? `<b>${n5} isian perlu dilengkapi</b>, terutama jumlah dan asal narasumber.` : 'Semua baris sudah lengkap.'}</li>
-    <li>Langkah 6: terisi otomatis. ${n6 ? `<b>${n6} pilihan</b> perlu diklik (profil, peluang/ancaman, SPMI).` : 'Sudah lengkap.'}</li></ul>
+    <li>Langkah 6: terisi otomatis. ${n6 ? `<b>${n6} pilihan</b> perlu diklik (profil, peluang/ancaman).` : 'Sudah lengkap.'}</li></ul>
     <div class="row-actions"><button class="btn primary" type="button" data-go="2">Mulai periksa dari Langkah 3</button>${n5 ? '<button class="btn" type="button" data-go="4">Langsung ke Langkah 5</button>' : ''}<button class="btn sm" id="btnAuto" type="button" title="Melengkapi bagian yang masih kosong tanpa menghapus isian">Susun ulang bagian kosong</button></div></div>`;
 }
 function rLengkapi() {
@@ -708,27 +706,19 @@ function cekAkhir() {
   add(!c.panjang, 'Uraian tidak melebihi 500 karakter');
   const LJ = S.lanjut; add(!!(LJ && (LJ.profil.lingk.length || LJ.profil.ortu || LJ.profil.unggul.length)), 'Profil sekolah (Analisis Lanjutan) diisi', 'w');
   add(!!(LJ && LJ.swot.O.length && LJ.swot.T.length), 'Peluang dan ancaman SWOT dipilih', 'w');
-  add(!!(LJ && LJ.spmi.s3 && LJ.spmi.s4 && LJ.spmi.s5 && LJ.spmi.tpmps), 'Status SPMI dan TPMPS diisi', 'w');
   return L;
 }
 function rLaporan() {
   const L = cekAkhir();
   view().innerHTML = `<h1>Langkah ${ringkasMode() ? 4 : 7} · Laporan dan Unduhan</h1>
-  <p class="lead">Periksa daftar berikut, lalu unduh dokumen. Kirim <b>Laporan Word</b> dan <b>File Kerja</b> kepada pengawas. Saat membuka Laporan di Word, jika muncul pertanyaan <i>“update the fields?”</i>, klik <b>Yes/Ya</b> agar nomor halaman di daftar isi terisi.</p>
+  <p class="lead">Periksa daftar berikut, lalu unduh dokumen. Laporan sudah memuat analisis otomatis, RKJP, dan ARKAS. Untuk melanjutkan lain waktu, pakai tombol <b>Simpan File Kerja</b> di bagian atas. Saat membuka Laporan di Word, jika muncul pertanyaan <i>“update the fields?”</i>, klik <b>Yes/Ya</b> agar nomor halaman di daftar isi terisi.</p>
   ${ringkasMode() ? `<div class="notice">Ingin memeriksa indikator, akar masalah, kegiatan, atau kode ARKAS secara rinci? <button class="btn sm" type="button" data-mode="rinci" data-ke="2">Buka mode rinci</button></div>` : ''}
   <div class="card"><h3>Pemeriksaan</h3><ul class="chk">${L.map(x => `<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul></div>
-  <div class="card"><h3>Pratinjau</h3><p class="small">Baca isi laporan di layar sebelum diunduh. Jika ada yang kurang, kembali ke langkah terkait lalu buka pratinjau lagi.</p><div class="dl"><button class="btn" id="pvLaporan" type="button">Pratinjau Laporan PBD<small>Sampul, pengesahan, kata pengantar, daftar isi, BAB I–X</small></button><button class="btn" id="pvLampiran" type="button">Pratinjau RKJP dan ARKAS<small>Lampiran tabel</small></button></div></div>
+  <div class="card"><h3>Pratinjau</h3><p class="small">Baca isi laporan di layar sebelum diunduh. Jika ada yang kurang, kembali ke langkah terkait lalu buka pratinjau lagi.</p><div class="dl"><button class="btn" id="pvLaporan" type="button">Pratinjau Laporan PBD<small>Sampul, pengesahan, kata pengantar, daftar isi, BAB I–X</small></button></div></div>
   <div class="card"><h3>Unduh</h3><div class="dl">
-    <button class="btn primary" id="dlLaporan" type="button">Laporan PBD (Word, A4)<small style="color:#dfe7f3">Format resmi: sampul, pengesahan, kata pengantar, daftar isi, BAB I–X</small></button>
-    <button class="btn" id="dlLampiran" type="button">RKJP dan ARKAS (Word)<small>Lampiran tabel untuk rapat dan bendahara</small></button>
-    <button class="btn" id="dlExcel" type="button">RKJP dan ARKAS (Excel)<small>Urutan kolom sama dengan isian ARKAS</small></button>
+    <button class="btn primary" id="dlLaporan" type="button">Laporan PBD (Word, A4)<small style="color:#dfe7f3">Lengkap: analisis, RKJP, ARKAS, evaluasi, dan tindak lanjut</small></button>
     ${S.rapor && S.rapor.berkas ? `<button class="btn" id="dlRapor" type="button">Rapor PBD resmi terisi (Excel)<small>File Rapor asli dengan lembar RKJP dan ARKAS terisi</small></button>` : S.rapor ? `<label class="btn" for="fileRaporAsli">Rapor PBD resmi terisi (Excel)<small>Pilih lagi file Rapor asli (.xlsx) untuk membuatnya</small><input type="file" id="fileRaporAsli" accept=".xlsx" hidden></label>` : ''}
-    <button class="btn" id="dlKerja" type="button">File Kerja (.json)<small>Untuk melanjutkan atau dikirim ke pengawas</small></button>
-  </div></div>
-  <div class="card"><h3>Perkaya narasi dengan AI (opsional)</h3>
-    <p class="small">Tombol ini menyalin prompt berisi ringkasan data sekolah (tanpa nama sekolah dan NPSN). Tempel ke Claude atau Gemini, lalu salin jawabannya ke kotak di bawah. Teks ini akan masuk ke laporan sebagai “Catatan Analisis Tambahan”. Periksa kembali isinya sebelum dipakai.</p>
-    <button class="btn" id="salinPrompt" type="button">Salin prompt untuk AI</button>
-    <div class="field" style="margin-top:10px"><label>Narasi tambahan dari AI (opsional)</label><textarea data-p="catatanAI" style="min-height:120px">${esc(S.catatanAI)}</textarea></div></div>`;
+  </div></div>`;
 }
 
 /* ---------------- interaksi ---------------- */
@@ -831,12 +821,8 @@ document.addEventListener('click', e => {
     case 'btnBuka': $('#fileKerja').click(); break;
     case 'btnBaru': if (confirmRingan('Mulai baru? Isian yang belum disimpan sebagai File Kerja akan hilang.')) { S = blank(); render(); } break;
     case 'dlLaporan': window.SIGAP_EXPORT.laporan(S, false).catch(err); break;
-    case 'dlLampiran': window.SIGAP_EXPORT.laporan(S, true).catch(err); break;
     case 'pvLaporan': try { window.SIGAP_EXPORT.pratinjau(S, false); } catch (x) { err(x); } break;
-    case 'pvLampiran': try { window.SIGAP_EXPORT.pratinjau(S, true); } catch (x) { err(x); } break;
-    case 'dlExcel': window.SIGAP_EXPORT.excel(S).catch(err); break;
     case 'dlRapor': unduhRaporTerisi(); break;
-    case 'salinPrompt': salinPrompt(); break;
     case 'btnAuto': susunOtomatis(); render(); toast('Susun otomatis selesai. Periksa isian yang ditandai di setiap langkah.'); break;
   }
 });
@@ -891,23 +877,6 @@ async function bukaKerja(f) {
   $('#fileKerja').value = '';
 }
 function unduh(blob, nama) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
-function salinPrompt() {
-  const c = hitung(); const R = S.rapor; if (!R) { toast('Unggah Rapor terlebih dahulu.'); return; }
-  const lines = [];
-  lines.push('Anda adalah konsultan manajemen pendidikan untuk Perencanaan Berbasis Data (PBD) sekolah dasar di Indonesia.');
-  lines.push('Tulis narasi analisis formal dalam bahasa Indonesia (maksimal 900 kata) berisi: (1) analisis SWOT singkat berbasis data Rapor, (2) keterkaitan akar masalah dengan kegiatan benahi, (3) kesimpulan, evaluasi, saran perbaikan, dan langkah tindak lanjut sekolah.');
-  lines.push('Aturan: jangan mengubah atau mengarang angka; gunakan istilah KSP (bukan KOSP), Kurikulum Nasional, dan Rumah Pendidikan (bukan PMM). Jangan menulis nama sekolah.');
-  lines.push(''); lines.push(`DATA RAPOR PENDIDIKAN ${R.tahun} (jenjang SD):`);
-  indSD().filter(i => i.kategori && i.kategori !== 'Tidak tersedia' && i.kode.split('.').length === 2).forEach(i => lines.push(`- ${i.kode} ${i.nama}: ${i.kategori}, skor ${i.skorT}${i.delta != null ? ', ' + i.perubahan : ''}`));
-  const so = sorotan(); if (so.length) { lines.push(''); lines.push('Indikator Kurang/turun tajam di luar rekomendasi:'); so.forEach(i => lines.push(`- ${i.kode} ${i.nama}: ${i.kategori || ''} ${i.skorT} ${i.perubahan || ''}`)); }
-  lines.push(''); lines.push('PRIORITAS DAN AKAR MASALAH:');
-  S.pilihan.forEach(p => lines.push(`- ${p.kode} ${(indByKode(p.kode) || {}).nama || ''}; akar: ${p.akar.map(a => a.label).join('; ')}; refleksi sekolah: ${p.refleksi || '-'}`));
-  lines.push(''); lines.push('RKJP (kegiatan benahi):');
-  S.kegiatan.forEach(k => lines.push(`- ${k.nama} (${k.biaya ? 'berbiaya' : 'tanpa biaya'}; ${ASPEK[k.aspek]})${k.implementasi ? ': ' + k.implementasi : ''}`));
-  lines.push(''); lines.push(`RANCANGAN ANGGARAN: total kegiatan benahi ${rp(c.total)}${c.pagu ? ' dari pagu ' + rp(c.pagu) : ''}; buku ${rp(c.B)}, sarpras ${rp(c.P)}, honor ${rp(c.H)}.`);
-  const txt = istilah(lines.join('\n'));
-  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Prompt tersalin. Tempel di Claude atau Gemini.')).catch(() => { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Prompt tersalin.'); } catch (e) { toast('Gagal menyalin.'); } ta.remove(); });
-}
 // seret-lepas file rapor
 document.addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
