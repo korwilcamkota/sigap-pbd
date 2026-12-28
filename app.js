@@ -20,11 +20,48 @@ const isKonsumsi = a => a.kode === '06.05.06' || a.rek === ATURAN.rekKonsumsi ||
 // SSH Kudus 2027 (Manajemen Aplikasi RKAS)
 const SSH = (window.SIGAP_SSH && window.SIGAP_SSH.items) || [];
 const SSHN = SSH.map(x => x[0].toLowerCase());
+/* item SSH milik dinas lain yang tidak relevan untuk sekolah: disembunyikan dari saran kecuali dicari langsung */
+const BUKAN_SEKOLAH = /reagen|larutan|sysmex|ekstraksi|stunting|rumah gizi|labkesmas|puskesmas|pasien|intravena|wing needle|\bkia\b|ambulance|ternak|pupuk|benih|bibit|dprd|retribusi|petani|dbhcht|mobil barang|kereta gandengan|mobil bus|lalu lintas|rambu rppj|videotron|pppk|kantong obat|phantom|torso|vitamin rambut|bunga tabur|parsel|mpp\b|\bekg\b|lomba desa|saluran kencing|cacar ikan|pembasi|pembasmi|pemutih kain|kendaraan khusus|mesin jahit|mesin obras|pompa air|\bpkk\b/;
+const esc_re = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function cariSSH(q, n = 15) {
   const w = String(q || '').toLowerCase().replace(/[()]/g, ' ').split(/\s+/).filter(x => x.length > 1).slice(0, 6); if (!w.length) return [];
-  const out = []; for (let i = 0; i < SSH.length; i++) { const t = SSHN[i]; if (w.every(x => t.includes(x))) out.push(i); }
+  const re = w.map(x => new RegExp('(^|[^a-z0-9])' + esc_re(x)));
+  const langsung = w.some(x => BUKAN_SEKOLAH.test(x));
+  let out = []; for (let i = 0; i < SSH.length; i++) { const t = SSHN[i]; if (re.every(r => r.test(t)) && (langsung || !BUKAN_SEKOLAH.test(t))) out.push(i); }
+  if (!out.length) for (let i = 0; i < SSH.length; i++) { const t = SSHN[i]; if (w.every(x => t.includes(x)) && (langsung || !BUKAN_SEKOLAH.test(t))) out.push(i); }
   out.sort((a, b) => (SSHN[b].startsWith(w[0]) - SSHN[a].startsWith(w[0])) || SSHN[a].length - SSHN[b].length);
+  const seen = new Set(); out = out.filter(i => { const k = SSHN[i].replace(/\s*-\s*/g, '-') + '|' + SSH[i][1] + '|' + SSH[i][2]; if (seen.has(k)) return false; seen.add(k); return true; });
   return out.slice(0, n);
+}
+/* item "paling hemat": termurah di antara item sejenis dengan hasil teratas */
+const jenisSSH = i => SSHN[i].split(/\s*-\s*/)[0].trim();
+function hematSSH(hits) {
+  if (hits.length < 2) return -1; const j = jenisSSH(hits[0]); const g = hits.filter(i => jenisSSH(i) === j); if (g.length < 2) return -1;
+  return g.reduce((m, i) => SSH[i][2] < SSH[m][2] ? i : m, g[0]);
+}
+/* pilihan awal yang wajar untuk rincian baku yang belum menunjuk item SSH (bukan sekadar termurah) */
+const DEF_SSH = [
+  ['Rak/keranjang buku pojok baca', 'Rak Buku Anak - bahan multiplek finish HPL'],
+  ['Obat-obatan dan bahan P3K', 'P3K - set, iodium'],
+  ['Meja/kursi murid', 'Meja Kursi Siswa - Meja Kursi Siswa Single kayu jati'],
+  ['Paket data', 'Paket Data Internet', true],
+  ['Bahan presentasi/pameran', 'Cetak Banner - Bahan Flexi'],
+  ['Proyektor/layar', 'Focusing Screen / Layar Proyektor - Screen Manual Pull Down 70"'],
+  ['Peralatan sekolah', 'Kipas Angin-Dinding', true],
+  ['Servis komputer/printer/proyektor', 'Pemeliharaan Sarana Kantor - Personal Komputer/Notebook'],
+  ['Bahan habis pakai rumah tangga sekolah', 'Pembersih Lantai - Volume 4 Liter'],
+  ['Buku ', 'Buku Cetak Perpustakaan-Buku Cetak', true],
+  ['Honor proktor/teknisi asesmen', 'BOS - Proktor TKA (Tes Kemampuan Akademik)-Sesi I'],
+  ['Bahan kegiatan minat baca', 'Kertas buffalo - ukuran folio'],
+  ['Bahan kegiatan MPLS', 'Kertas buffalo - ukuran folio'],
+  ['Domain dan hosting website', 'Langganan Internet Hosting'],
+  ['Sewa genset', 'Sewa Genset / Diesel-Kecil', true]];
+function terapkanDefault(a) {
+  if (a.rek || !a.uraian) return false;
+  const d = DEF_SSH.find(x => a.uraian.startsWith(x[0])); if (!d) return false;
+  const pre = d[1].toLowerCase(); const i = SSHN.findIndex(t => d[2] ? t === pre : t.startsWith(pre)); if (i < 0) return false;
+  const x = SSH[i]; Object.assign(a, { uraian: x[0], satuan: x[1], harga: String(x[2]), max: x[2], rek: x[3], jenis: x[4] === 'M' ? 'M' : 'BJ', est: false, otomatis: true });
+  return true;
 }
 
 /* ---------------- state ---------------- */
@@ -52,6 +89,7 @@ function sesuaikanSSH() {
   return lepas;
 }
 const lepasAwal = sesuaikanSSH();
+if (S && S.arkas && S.defVersi !== 1) { S.arkas.forEach(terapkanDefault); S.defVersi = 1; }
 let uid = Date.now() % 100000;
 const nid = p => p + (++uid).toString(36);
 
@@ -593,7 +631,7 @@ function rARKAS() {
 }
 function barisHtml(a) {
   const ai = S.arkas.indexOf(a); const t = num(a.jumlah) * num(a.harga); const pj = (a.uraian || '').length;
-  return `<tr data-row="${ai}"><td class="w-u" data-label="Uraian (barang/jasa)"><div class="ac"><input type="text" data-p="arkas.${ai}.uraian" data-ssh="${ai}" value="${esc(a.uraian)}" aria-label="Uraian" autocomplete="off" placeholder="Ketik nama barang/jasa untuk mencari di SSH"></div>${pj > ATURAN.uraianMax ? `<div class="msg bad">${pj} karakter, maks. ${ATURAN.uraianMax}</div>` : ''}<div class="small" data-info="${ai}">${infoSSH(a)}</div><label class="sd small">Sumber dana <select data-p="arkas.${ai}.sumber" aria-label="Sumber dana">${SUMBER.map(x => `<option ${(a.sumber || 'BOS Reguler') === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></td>
+  return `<tr data-row="${ai}"><td class="w-u" data-label="Uraian (barang/jasa)"><div class="ac"><input type="text" class="${!a.rek && !/^07\.12\.|^06\.07\./.test(a.kode) && !isNara(a) ? 'cek' : ''}" data-p="arkas.${ai}.uraian" data-ssh="${ai}" value="${esc(a.uraian)}" aria-label="Uraian" autocomplete="off" placeholder="Cek SSH: ketik nama barang/jasa lalu pilih dari daftar"></div>${pj > ATURAN.uraianMax ? `<div class="msg bad">${pj} karakter, maks. ${ATURAN.uraianMax}</div>` : ''}<div class="small" data-info="${ai}">${infoSSH(a)}</div><label class="sd small">Sumber dana <select data-p="arkas.${ai}.sumber" aria-label="Sumber dana">${SUMBER.map(x => `<option ${(a.sumber || 'BOS Reguler') === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label></td>
   <td class="w-b" data-label="Bulan"><select data-p="arkas.${ai}.bulan" aria-label="Bulan"><option value="">—</option>${BULAN.map(b => `<option ${a.bulan === b ? 'selected' : ''}>${b}</option>`).join('')}</select></td>
   <td class="w-j" data-label="Jumlah"><input type="text" inputmode="decimal" data-p="arkas.${ai}.jumlah" value="${esc(a.jumlah)}" aria-label="Jumlah"></td>
   <td class="w-s" data-label="Satuan"><input type="text" data-p="arkas.${ai}.satuan" value="${esc(a.satuan)}" aria-label="Satuan"></td>
@@ -601,12 +639,18 @@ function barisHtml(a) {
   <td class="num tot" data-label="Total" data-total="${ai}">${rp(t)}</td>
   <td class="aksi" style="white-space:nowrap"><button class="btn sm" data-salinbulan="${ai}" type="button" title="Salin ke bulan lain">+ Bulan</button> <button class="btn sm danger" data-hapusbaris="${ai}" type="button" aria-label="Hapus baris">✕</button></td></tr>`;
 }
+function saranHtml(a) {
+  const ai = S.arkas.indexOf(a); const q = a.q || String(a.uraian || '').replace(/\(.*$/, '').trim();
+  const hits = cariSSH(q, 30); const hm = hematSSH(hits);
+  const top = hits.slice(0, 3); if (hm >= 0 && !top.includes(hm)) top[2] = hm;
+  return `<div class="cekssh"><b>Cek SSH:</b> baris ini belum memakai item SSH. ${top.length ? 'Pilih saran berikut atau klik kotak uraian untuk mencari:' : 'Klik kotak uraian lalu ketik kata kunci untuk mencari.'}${top.length ? `<div class="cekssh-chips">${top.map(i => `<button class="btn sm" type="button" data-pilihssh="${ai}|${i}" title="${esc(SSH[i][0])}">${esc(SSH[i][0].length > 48 ? SSH[i][0].slice(0, 46) + '…' : SSH[i][0])} · ${rp(SSH[i][2])}${i === hm ? ' <em class="hemat">paling hemat</em>' : ''}</button>`).join('')}</div>` : ''}</div>`;
+}
 function infoSSH(a) {
   const jenis = a.jenis === 'M' ? 'Belanja modal' : 'Barang/jasa';
   const rb = rambuKode(a.kode) ? ' · rambu ' + { B: 'buku', P: 'sarpras', H: 'honor' }[rambuKode(a.kode)] : '';
   let h = jenis + rb;
-  if (a.rek) h += ` · <b>SSH</b> ${esc(a.rek)} · batas ${rp(a.max)}`;
-  else if (!/^07\.12\.|^06\.07\./.test(a.kode)) h += ' · <span class="msg warn">belum dicocokkan dengan SSH</span>';
+  if (a.rek) h += ` · <b>SSH</b> ${esc(a.rek)} · batas ${rp(a.max)}${a.otomatis ? ' · <span class="small">pilihan awal otomatis, klik uraian untuk mengganti</span>' : ''}`;
+  else if (!/^07\.12\.|^06\.07\./.test(a.kode) && !isNara(a)) h += saranHtml(a);
   if (isNara(a)) { const ai = S.arkas.indexOf(a); h += `<div class="nara"><div class="small"><b>Dari mana narasumbernya?</b> Klik salah satu, harga dan rekening terisi otomatis.</div>${NARA.filter(n => n.i >= 0).map((n, j) => `<button class="btn sm" type="button" data-nara="${ai}|${NARA.indexOf(n)}">${esc(n.t)} · ${rp(SSH[n.i][2])}/jam<small>${esc(n.c)}</small></button>`).join('')}</div>`; }
   if (a.max && num(a.harga) > a.max) h += `<div class="msg bad">Melebihi batas SSH ${rp(a.max)}. ARKAS akan menolak.</div>`;
   if (isKonsumsi(a)) {
@@ -749,16 +793,16 @@ function tutupSaran() { document.querySelectorAll('.sug').forEach(x => x.remove(
 function tampilSaran(inp) {
   tutupSaran(); const ai = +inp.dataset.ssh; const a = S.arkas[ai]; let q = inp.value;
   if ((!q || /\(.*\)/.test(q) || /cari item SSH/i.test(q)) && a.q) q = a.q;
-  const hits = cariSSH(q); const box = document.createElement('div'); box.className = 'sug';
-  box.innerHTML = hits.length ? hits.map(i => `<button type="button" data-pilihssh="${ai}|${i}"><span>${esc(SSH[i][0])}</span><small>${esc(SSH[i][1])} · batas ${rp(SSH[i][2])} · ${esc(SSH[i][3])}${SSH[i][4] === 'M' ? ' · modal' : ''}</small></button>`).join('') : `<div class="small" style="padding:8px">Tidak ditemukan di SSH untuk “${esc(q)}”. Coba kata lain${q ? '' : ' (ketik minimal 2 huruf)'}.</div>`;
+  const hits = cariSSH(q); const hm = hematSSH(hits); const box = document.createElement('div'); box.className = 'sug';
+  box.innerHTML = hits.length ? hits.map(i => `<button type="button" data-pilihssh="${ai}|${i}"><span>${esc(SSH[i][0])}${i === hm ? ' <em class="hemat">paling hemat</em>' : ''}</span><small>${esc(SSH[i][1])} · batas ${rp(SSH[i][2])} · ${esc(SSH[i][3])}${SSH[i][4] === 'M' ? ' · modal' : ''}</small></button>`).join('') : `<div class="small" style="padding:8px">Tidak ditemukan di SSH untuk “${esc(q)}”. Coba kata lain${q ? '' : ' (ketik minimal 2 huruf)'}.</div>`;
   inp.parentNode.appendChild(box);
 }
 document.addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.ssh != null) tampilSaran(e.target); });
-document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-pilihssh]'); if (b) { e.preventDefault(); const [ai, i] = b.dataset.pilihssh.split('|').map(Number); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); const a = S.arkas[ai], x = SSH[i]; Object.assign(a, { uraian: x[0], satuan: x[1], harga: String(x[2]), max: x[2], rek: x[3], jenis: x[4] === 'M' ? 'M' : 'BJ', est: false }); tandai(); tutupSaran(); render(); return; } if (!(e.target.closest && e.target.closest('.ac'))) tutupSaran(); });
+document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-pilihssh]'); if (b) { e.preventDefault(); const [ai, i] = b.dataset.pilihssh.split('|').map(Number); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); const a = S.arkas[ai], x = SSH[i]; Object.assign(a, { uraian: x[0], satuan: x[1], harga: String(x[2]), max: x[2], rek: x[3], jenis: x[4] === 'M' ? 'M' : 'BJ', est: false, otomatis: false }); tandai(); tutupSaran(); render(); return; } if (!(e.target.closest && e.target.closest('.ac'))) tutupSaran(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupSaran(); });
 function tambahBaku(kid, kode) {
   const base = D.rincian[kode] || [{ u: '', s: '', h: null, j: 'BJ' }];
-  base.forEach(b => S.arkas.push({ id: nid('a'), kegiatanId: kid, kode, uraian: b.u, bulan: '', jumlah: '', satuan: b.s, harga: b.h == null ? '' : String(b.h), est: false, jenis: b.j, rek: b.rek || '', max: b.max || null, q: b.q || '' }));
+  base.forEach(b => { const a = { id: nid('a'), kegiatanId: kid, kode, uraian: b.u, bulan: '', jumlah: '', satuan: b.s, harga: b.h == null ? '' : String(b.h), est: false, jenis: b.j, rek: b.rek || '', max: b.max || null, q: b.q || '' }; terapkanDefault(a); S.arkas.push(a); });
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('button,[data-go]'); if (!t) return;
@@ -870,6 +914,7 @@ document.addEventListener('dragleave', e => { const d = e.target.closest && e.ta
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) muatRapor(f); } });
 
 window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir, render, save, esc, tandai, SUMBER, isBOS };
-render();
+// render pertama setelah semua skrip (lanjut.js, export.js) termuat
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
 if (lepasAwal) { save(); setTimeout(() => toast(`${lepasAwal} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}`), 400); }
 })();

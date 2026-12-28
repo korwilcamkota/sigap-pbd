@@ -262,3 +262,8 @@ label.btn{cursor:pointer}
 .bd-fill.Baik,.bd-key i.Baik{background:var(--ok)} .bd-fill.Sedang{background:#d08a1a} .bd-fill.Kurang{background:var(--bad)} .bd-fill.na{background:var(--navy-2)}
 .bd-d{font-size:12.5px;text-align:right}
 @media (max-width:640px){.bd-row{grid-template-columns:1fr 64px}.bd-bars{grid-column:1/-1;grid-row:2}.bd-urut{margin-left:0}}
+.ac input.cek{border-color:#e0a63a;background:#fffbef}
+.cekssh{margin-top:6px;padding:7px 9px;border:1px dashed #e0a63a;border-radius:8px;background:#fffbef;font-size:12.5px;color:var(--warn)}
+.cekssh-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.cekssh-chips .btn{font-size:12px;text-align:left;color:var(--ink);max-width:100%;white-space:normal}
+em.hemat{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:0 4px;margin-left:3px;white-space:nowrap}
