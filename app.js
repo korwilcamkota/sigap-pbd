@@ -57,7 +57,7 @@ const nid = p => p + (++uid).toString(36);
 
 function load() { try { const t = localStorage.getItem(STORE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 let saveT;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
+function save(diam) { if (!diam) S.diubah = new Date().toISOString(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -219,8 +219,9 @@ function render() {
   else [rIdentitas, rRapor, rIdentifikasi, rRKJP, rARKAS, () => window.SIGAP_LANJUT.render(), rLaporan][S.step]();
   const h1 = view().querySelector('h1');
   if (h1 && cur < n - 1) h1.insertAdjacentHTML('afterend', `<div id="kurang">${kurangHtml()}</div>`);
+  if (h1) h1.insertAdjacentHTML('beforebegin', ingatHtml());
   if (h1 && !R_) h1.insertAdjacentHTML('afterend', `<div class="modebar rinci"><span class="small">Mode rinci: semua langkah ditampilkan.</span> <button class="btn sm" type="button" data-mode="ringkas">Kembali ke alur ringkas</button></div>`);
-  save();
+  save(true);
 }
 /* langkah-langkah rinci yang dicakup oleh setiap langkah ringkas, untuk penanda kekurangan */
 const CAKUP_R = [[0], [1], [4, 5], []];
@@ -394,6 +395,7 @@ function rRapor() {
     <div class="grid" style="margin-top:12px">
       ${[lit, numr, indByKode('A.3'), indByKode('D.1'), indByKode('D.19')].filter(Boolean).map(i => `<div class="card" style="margin:0"><div class="small">${esc(i.kode)}</div><h3>${esc(i.nama)}</h3><span class="pill ${pillCls(i.kategori)}">${esc(i.kategori || '–')}</span> <b>${esc(i.skorT)}</b> ${deltaHtml(i)}</div>`).join('')}
     </div>`;
+    h += grafikBanding();
     h += autoCard();
     const so = sorotan();
     if (so.length) h += `<div class="notice warn" style="margin-top:14px"><b>${so.length} indikator perlu perhatian tetapi tidak ada di Rekomendasi Prioritas</b> (berkategori Kurang atau turun ≥10 poin): ${so.slice(0, 12).map(i => esc(i.kode + ' ' + i.nama)).join('; ')}${so.length > 12 ? '; …' : ''}. Indikator ini bisa dipilih di Langkah 3.</div>`;
@@ -402,6 +404,32 @@ function rRapor() {
   }
   view().innerHTML = h;
 }
+/* Grafik perbandingan skor indikator utama: tahun lalu vs tahun Rapor */
+const banding = { urut: 'kode' };
+function grafikBanding() {
+  const R = S.rapor; const th = +R.tahun || 0;
+  const lalu = i => { if (i.skor == null) return null; if (i.delta != null) return Math.round((+i.skor - i.delta) * 100) / 100; const v = parseFloat(String(i.skorLalu || '').replace(',', '.')); return isNaN(v) ? null : v; };
+  let L = indSD().filter(i => i.kode.split('.').length === 2 && i.skor != null).map(i => ({ i, a: lalu(i), b: +i.skor }));
+  if (!L.length) return '';
+  const ada = L.filter(x => x.a != null), naik = ada.filter(x => x.b > x.a).length, turun = ada.filter(x => x.b < x.a).length;
+  if (banding.urut === 'turun') L = [...L].sort((x, y) => (x.a == null) - (y.a == null) || (x.b - x.a) - (y.b - y.a));
+  const f = v => v.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+  const row = ({ i, a, b }) => {
+    const k = Math.max(a == null ? 0 : a, b) <= 10 ? 10 : 1, w = v => Math.max(1, Math.min(100, v * k)), d = a == null ? null : Math.round((b - a) * 100) / 100;
+    return `<div class="bd-row" role="img" aria-label="${esc(i.kode + ' ' + i.nama)}: ${th || ''} ${f(b)}${a == null ? '' : ', tahun lalu ' + f(a)}">
+      <div class="bd-lab"><b>${esc(i.kode)}</b> ${esc(i.nama)}${k === 10 ? ' <span class="small">(skala 0–10)</span>' : ''}</div>
+      <div class="bd-bars">${a != null ? `<div class="bd-line"><div class="bd-track"><div class="bd-fill lama" style="width:${w(a)}%"></div></div><span>${f(a)}</span></div>` : ''}
+        <div class="bd-line"><div class="bd-track"><div class="bd-fill ${pillCls(i.kategori)}" style="width:${w(b)}%"></div></div><span><b>${f(b)}</b></span></div></div>
+      <div class="bd-d">${d == null ? '<span class="small">baru</span>' : d > 0 ? `<span class="up">▲ +${f(d)}</span>` : d < 0 ? `<span class="down">▼ ${f(-d)}</span>` : '<span class="small">tetap</span>'}</div></div>`;
+  };
+  return `<details class="card banding" ${banding.buka === false ? '' : 'open'} style="margin-top:14px"><summary><h3>Perbandingan skor indikator utama${th ? ` ${th - 1} dan ${th}` : ''}</h3></summary>
+    <div class="bd-head"><span class="up">▲ ${naik} naik</span> <span class="down">▼ ${turun} turun</span>
+      <span class="bd-key"><i class="lama"></i>${th ? th - 1 : 'Tahun lalu'}</span><span class="bd-key"><i class="Baik"></i>${th || 'Tahun ini'} (warna sesuai capaian)</span>
+      <span class="bd-urut"><button class="btn sm ${banding.urut === 'kode' ? 'primary' : ''}" type="button" data-banding="kode">Urut kode</button> <button class="btn sm ${banding.urut === 'turun' ? 'primary' : ''}" type="button" data-banding="turun">Penurunan terbesar</button></span></div>
+    <div class="bd">${L.map(row).join('')}</div></details>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-banding]'); if (!b) return; banding.urut = b.dataset.banding; render(); });
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('banding')) banding.buka = e.target.open; }, true);
 const rIdx = { cari: '', kat: 'Semua' };
 const pillCls = k => k === 'Tidak tersedia' || !k ? 'na' : k;
 const deltaHtml = i => i.delta == null ? '' : i.delta > 0 ? `<span class="up">▲ ${i.delta.toLocaleString('id-ID')}</span>` : i.delta < 0 ? `<span class="down">▼ ${Math.abs(i.delta).toLocaleString('id-ID')}</span>` : '<span class="small">tetap</span>';
@@ -754,7 +782,8 @@ document.addEventListener('click', e => {
     case 'btnNext': if (ringkasMode()) S.stepR = Math.min(STEPS_R.length - 1, stepR() + 1); else S.step = Math.min(STEPS.length - 1, S.step + 1); render(); window.scrollTo(0, 0); break;
     case 'btnPrev': if (ringkasMode()) S.stepR = Math.max(0, stepR() - 1); else S.step = Math.max(0, S.step - 1); render(); window.scrollTo(0, 0); break;
     case 'btnTambahInd': { const k = $('#tambahInd').value; if (!k) return; S.pilihan.push({ id: nid('p'), kode: k, sumber: 'manual', akar: akarOtomatis(k), refleksi: '' }); render(); break; }
-    case 'btnSimpan': case 'dlKerja': simpanKerja(); break;
+    case 'btnSimpan': case 'dlKerja': simpanKerja(); { const n = $('#ingat'); if (n) n.remove(); } break;
+    case 'btnNanti': try { localStorage.setItem(INGAT, String(Date.now() + 864e5)); } catch (e) {} { const n = $('#ingat'); if (n) n.remove(); } break;
     case 'btnBuka': $('#fileKerja').click(); break;
     case 'btnBaru': if (confirmRingan('Mulai baru? Isian yang belum disimpan sebagai File Kerja akan hilang.')) { S = blank(); render(); } break;
     case 'dlLaporan': window.SIGAP_EXPORT.laporan(S, false).catch(err); break;
@@ -775,7 +804,7 @@ async function muatRapor(f) {
     const R = await bacaRapor(f);
     R.berkas = await keB64(f);
     const ganti = S.rapor && S.rapor.nama !== R.nama;
-    S.rapor = R;
+    S.rapor = R; S.diubah = new Date().toISOString();
     if (ganti || !S.pilihan.length) { S.pilihan = []; S.kegiatan = []; S.arkas = []; S.autoInfo = null; if (S.lanjut) S.lanjut.init = {}; }
     if (!S.identitas.nama && R.nama) S.identitas.nama = R.nama;
     if (!S.pilihan.length) pilihPrioritas(R);
@@ -793,14 +822,27 @@ async function unduhRaporTerisi(fileAsli) {
     if (fileAsli) render();
   } catch (e) { console.error(e); toast(e.message || 'Gagal membuat file Rapor terisi.'); }
 }
+/* Pengingat menyimpan File Kerja: muncul bila ada perubahan yang belum disimpan dan File Kerja terakhir lebih dari 1 hari lalu (atau belum pernah). "Nanti" menunda 1 hari di perangkat ini. */
+const INGAT = 'sigap-pbd-ingat';
+function ingatHtml() {
+  if (!S.rapor || !S.diubah) return '';
+  const now = Date.now(), ub = Date.parse(S.diubah), sv = S.disimpan ? Date.parse(S.disimpan) : 0;
+  if (sv && ub <= sv + 5000) return '';
+  if (sv && now - sv < 864e5) return '';
+  let tunda = 0; try { tunda = +localStorage.getItem(INGAT) || 0; } catch (e) {}
+  if (now < tunda) return '';
+  const kapan = sv ? `File Kerja terakhir disimpan ${new Date(sv).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'Isian ini belum pernah disimpan sebagai File Kerja.';
+  return `<div class="notice warn ingat" id="ingat"><b>Simpan pekerjaan Anda.</b> ${kapan} Isian hanya tersimpan di peramban ini dan bisa hilang bila riwayat peramban dibersihkan. <span class="ingat-act"><button class="btn sm primary" type="button" id="dlKerja">Simpan File Kerja sekarang</button> <button class="btn sm" type="button" id="btnNanti">Nanti</button></span></div>`;
+}
 function simpanKerja() {
   S.disimpan = new Date().toISOString();
   const nama = (S.identitas.nama || 'sekolah').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '-');
+  S.diubah = S.disimpan; save(true);
   unduh(new Blob([JSON.stringify(S)], { type: 'application/json' }), `SIGAP-PBD_${nama}_${(d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date())}.json`);
   toast('File Kerja tersimpan. Kirim file ini ke pengawas atau buka lagi nanti.');
 }
 async function bukaKerja(f) {
-  try { const o = JSON.parse(await f.text()); if (o.app !== 'SIGAP-PBD') throw new Error('Bukan File Kerja SIGAP PBD.'); S = Object.assign(blank(), o); S.identitas = Object.assign(blank().identitas, o.identitas || {}); const lp = sesuaikanSSH(); save(); render(); toast('File Kerja dibuka: ' + (S.identitas.nama || '') + (lp ? ` · ${lp} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}` : '')); }
+  try { const o = JSON.parse(await f.text()); if (o.app !== 'SIGAP-PBD') throw new Error('Bukan File Kerja SIGAP PBD.'); S = Object.assign(blank(), o); S.identitas = Object.assign(blank().identitas, o.identitas || {}); S.diubah = o.disimpan || null; const lp = sesuaikanSSH(); save(true); render(); toast('File Kerja dibuka: ' + (S.identitas.nama || '') + (lp ? ` · ${lp} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}` : '')); }
   catch (e) { toast(e.message || 'File Kerja tidak dapat dibuka.'); }
   $('#fileKerja').value = '';
 }
