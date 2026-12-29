@@ -314,7 +314,6 @@ function kurang(step) {
     const idx = f => S.arkas.map((a, ai) => ai).filter(ai => !isWajib(S.arkas[ai]) && f(S.arkas[ai]));
     const baris = { unit: 'baris' };
     grp('Asal narasumber belum dipilih', idx(a => isNara(a)), Object.assign({ f: ai => `[data-info="${ai}"]` }, baris));
-    grp('Barang/jasa belum dipilih dari SSH', idx(a => !isNara(a) && !a.rek && !/^07\.12\.|^06\.07\./.test(a.kode)), Object.assign({ f: ai => `[data-p="arkas.${ai}.uraian"]` }, baris));
     grp('Jumlah belum diisi', idx(a => !num(a.jumlah)), Object.assign({ f: ai => `[data-p="arkas.${ai}.jumlah"]` }, baris));
     grp('Bulan belum dipilih', idx(a => !a.bulan), Object.assign({ f: ai => `[data-p="arkas.${ai}.bulan"]` }, baris));
     grp('Harga belum diisi', idx(a => !isNara(a) && !num(a.harga)), Object.assign({ f: ai => `[data-p="arkas.${ai}.harga"]` }, baris));
@@ -520,7 +519,7 @@ function rLengkapi() {
   <nav class="lompat" aria-label="Lompat ke bagian"><span class="small">Lompat ke:</span> ${lp('lsec-prio', 'A. Prioritas')}${lp('lsec-keg', 'B. Kegiatan')}${lp('lsec-a', 'C. Belanja ARKAS')}${lp('lsec-b', 'D. Kondisi sekolah')}${lp('lsec-lain', 'E. Analisis lanjutan')}</nav>
   <div class="layout5"><div>
   ${det('prio')}${det('keg')}
-  <div class="card" id="lsec-a"><h2>C. Rincian belanja (ARKAS) ${TAG_WAJIB}</h2><p class="small">Isi <b>jumlah</b> dan <b>bulan</b> setiap baris. Untuk honor narasumber, klik asal narasumbernya. Baris bertanda <b>Cek SSH</b> perlu dipilihkan item dari SSH ${esc((window.SIGAP_SSH || {}).versi || '')}. Kode ARKAS dapat diganti atau ditambah di setiap kegiatan.</p>`;
+  <div class="card" id="lsec-a"><h2>C. Rincian belanja (ARKAS) ${TAG_WAJIB}</h2><p class="small">Isi <b>jumlah</b> dan <b>bulan</b> setiap baris. Untuk honor narasumber, klik asal narasumbernya. Baris bertanda <b>Cek SSH</b> perlu dipilihkan item dari SSH ${esc((window.SIGAP_SSH || {}).versi || '')}. Kode ARKAS dapat diganti atau ditambah di setiap kegiatan.</p><div class="notice">Rincian ini adalah <b>rancangan</b>. Bila item SSH 2027 belum tersedia di ARKAS, isi perkiraan dan sesuaikan saat input ARKAS. Tanda <b>Cek SSH</b> hanya catatan dan tidak menghalangi pengajuan ke pengawas.</div>`;
   const keg = S.kegiatan.filter(k => k.biaya);
   h += keg.length ? arkasKegHtml(keg, 'lkeg') : `<div class="notice">Tidak ada kegiatan yang membutuhkan biaya.</div>`;
   h += `</div><div id="lsec-b"><div class="card"><h2>D. Kondisi sekolah ${TAG_WAJIB}</h2><p class="small">Klik pilihan yang sesuai dengan kondisi sekolah: profil sekolah serta peluang dan ancaman.</p></div>${window.SIGAP_LANJUT.htmlRingkas().replace(/<h2>\d+\.\s*([\s\S]*?)<\/h2>/g, '<h3>$1</h3>')}</div>
@@ -673,7 +672,7 @@ function saranHtml(a) {
   const ai = S.arkas.indexOf(a); const q = a.q || String(a.uraian || '').replace(/\(.*$/, '').trim();
   const hits = cariSSH(q, 30); const hm = hematSSH(hits);
   const top = hits.slice(0, 3); if (hm >= 0 && !top.includes(hm)) top[2] = hm;
-  return `<div class="cekssh"><b>Cek SSH:</b> baris ini belum memakai item SSH. ${top.length ? 'Pilih saran berikut atau klik kotak uraian untuk mencari:' : 'Klik kotak uraian lalu ketik kata kunci untuk mencari.'}${top.length ? `<div class="cekssh-chips">${top.map(i => `<button class="btn sm" type="button" data-pilihssh="${ai}|${i}" title="${esc(SSH[i][0])}">${esc(SSH[i][0].length > 48 ? SSH[i][0].slice(0, 46) + '…' : SSH[i][0])} · ${rp(SSH[i][2])}${i === hm ? ' <em class="hemat">paling hemat</em>' : ''}</button>`).join('')}</div>` : ''}</div>`;
+  return `<div class="cekssh"><b>Cek SSH (catatan):</b> baris ini belum memakai item SSH. Bila itemnya belum tersedia di ARKAS, biarkan dulu atau isi perkiraan, lalu sesuaikan saat input ARKAS. ${top.length ? 'Pilih saran berikut atau klik kotak uraian untuk mencari:' : 'Klik kotak uraian lalu ketik kata kunci untuk mencari.'}${top.length ? `<div class="cekssh-chips">${top.map(i => `<button class="btn sm" type="button" data-pilihssh="${ai}|${i}" title="${esc(SSH[i][0])}">${esc(SSH[i][0].length > 48 ? SSH[i][0].slice(0, 46) + '…' : SSH[i][0])} · ${rp(SSH[i][2])}${i === hm ? ' <em class="hemat">paling hemat</em>' : ''}</button>`).join('')}</div>` : ''}</div>`;
 }
 function infoSSH(a) {
   const jenis = a.jenis === 'M' ? 'Belanja modal' : 'Barang/jasa';
@@ -711,7 +710,7 @@ function rambuHtml() {
   if (c.larang.length) h += `<div class="item msg bad">Ada kode yang tidak boleh dibiayai: ${[...new Set(c.larang)].join(', ')}.</div>`;
   if (c.est) h += `<div class="item msg warn">${c.est} baris masih memakai harga perkiraan.</div>`;
   if (c.lewat) h += `<div class="item msg bad">${c.lewat} baris melebihi batas harga SSH.</div>`;
-  if (c.nonSSH) h += `<div class="item msg warn">${c.nonSSH} baris belum dicocokkan dengan item SSH.</div>`;
+  if (c.nonSSH) h += `<div class="item small">Catatan: ${c.nonSSH} baris belum dicocokkan dengan item SSH (boleh disesuaikan saat input ARKAS).</div>`;
   if (c.konsumsi) h += `<div class="item"><div class="t"><span>Konsumsi (syarat ketat)</span><span>${fmtPct(pct(c.konsumsiRp, c.pagu))}</span></div><div class="msg ${c.konsumsiBelum || c.makanBerat ? 'warn' : 'ok'}">${rp(c.konsumsiRp)} · ${c.konsumsi} baris${c.konsumsiBelum ? `, ${c.konsumsiBelum} belum dicentang syaratnya` : ', semua syarat dicentang'}${c.makanBerat ? `; ${c.makanBerat} baris makan berat (tidak ada di SSH)` : ''}. Tanpa batas persentase.</div></div>`;
   if (c.kosong) h += `<div class="item msg warn">${c.kosong} baris belum lengkap (kode, bulan, jumlah, atau harga).</div>`;
   return h;
@@ -733,7 +732,7 @@ function cekAkhir() {
   add(!c.larang.length, 'Tidak ada kode yang dilarang (LKS)');
   add(!c.est, c.est ? `${c.est} harga masih perkiraan, sesuaikan SSH` : 'Tidak ada harga perkiraan', 'w');
   add(!c.lewat, c.lewat ? `${c.lewat} baris melebihi batas harga SSH Kudus` : 'Semua harga dalam batas SSH');
-  add(!c.nonSSH, c.nonSSH ? `${c.nonSSH} baris belum dicocokkan dengan item SSH` : 'Semua uraian cocok dengan item SSH', 'w');
+  add(!c.nonSSH, c.nonSSH ? `${c.nonSSH} baris belum dicocokkan dengan item SSH (catatan, disesuaikan saat input ARKAS)` : 'Semua uraian cocok dengan item SSH', 'i');
   if (c.konsumsi) { add(!c.konsumsiBelum, c.konsumsiBelum ? `${c.konsumsiBelum} baris konsumsi belum dicentang syaratnya` : `Konsumsi ${rp(c.konsumsiRp)}: semua baris memenuhi syarat`, 'w'); add(!c.makanBerat, c.makanBerat ? `${c.makanBerat} baris konsumsi makan berat (tidak ada di SSH Kudus)` : 'Konsumsi hanya minuman/kudapan kemasan'); }
   add(!c.panjang, 'Uraian tidak melebihi 500 karakter');
   const LJ = S.lanjut; add(!!(LJ && (LJ.profil.lingk.length || LJ.profil.ortu || LJ.profil.unggul.length)), 'Profil sekolah (Analisis Lanjutan) diisi', 'w');

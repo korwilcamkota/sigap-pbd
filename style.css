@@ -288,3 +288,5 @@ details.manual summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .notice.ok{background:var(--ok-bg);border-color:#9fd5b4}
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink,#1d2939)}
 a.btn.ghost{color:#fff}
+.chk li.i::before{content:"• ";color:var(--muted,#667085)}
+.chk li.i{color:var(--muted,#667085)}
