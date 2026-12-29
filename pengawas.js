@@ -8,7 +8,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const SESI = 'sigap-pengawas';
 let sesi = null; try { sesi = JSON.parse(sessionStorage.getItem(SESI) || 'null'); } catch (e) {}
 let tab = 'binaan', daftar = [], periksa = null, daftarBaru = false;
-const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3500); };
+const toast = m => { m = String(m).replace(/kode masuk/gi, 'kata sandi'); const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3500); };
 const tglIndo = t => { if (!t) return '–'; t = String(t).replace(/^'/, '').replace(/\s*\(.*\)\s*$/, ''); const d = new Date(t.length <= 10 ? t + 'T00:00:00' : t); return isNaN(d) ? t : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
 const rp = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
 const STATUS = { belum: ['Belum mengajukan', 'na'], diajukan: ['Menunggu persetujuan', 'Sedang'], disetujui: ['Disetujui', 'Baik'] };
@@ -28,12 +28,12 @@ function render() {
 
 function masukHtml() {
   return `<h1>${daftarBaru ? 'Daftar sebagai pengawas' : 'Masuk pengawas'}</h1>
-  <p class="lead">${daftarBaru ? 'Daftar sekali dengan NIP. Buat kode masuk minimal 6 karakter dan simpan baik-baik; kode ini dipakai setiap kali masuk.' : 'Masuk dengan NIP dan kode masuk yang dibuat saat mendaftar.'}</p>
+  <p class="lead">${daftarBaru ? 'Daftar sekali dengan NIP. Buat kata sandi minimal 6 karakter dan simpan baik-baik; kata sandi ini dipakai setiap kali masuk.' : 'Masuk dengan NIP dan kata sandi yang dibuat saat mendaftar.'}</p>
   <div class="card" style="max-width:520px"><div class="grid" style="grid-template-columns:1fr">
     ${daftarBaru ? `<div class="field"><label for="pgNama">Nama lengkap dan gelar</label><input id="pgNama" type="text" autocomplete="name"></div>` : ''}
     <div class="field"><label for="pgNip">NIP</label><input id="pgNip" type="text" inputmode="numeric" autocomplete="username"></div>
-    <div class="field"><label for="pgKode">Kode masuk</label><input id="pgKode" type="password" autocomplete="${daftarBaru ? 'new-password' : 'current-password'}"></div>
-    ${daftarBaru ? `<div class="field"><label for="pgKode2">Ulangi kode masuk</label><input id="pgKode2" type="password" autocomplete="new-password"></div>` : ''}
+    <div class="field"><label for="pgKode">Kata sandi</label><input id="pgKode" type="password" autocomplete="${daftarBaru ? 'new-password' : 'current-password'}"></div>
+    ${daftarBaru ? `<div class="field"><label for="pgKode2">Ulangi kata sandi</label><input id="pgKode2" type="password" autocomplete="new-password"></div>` : ''}
   </div><div class="row-actions" style="margin-top:12px"><button class="btn primary" id="pgMasuk" type="button">${daftarBaru ? 'Daftar' : 'Masuk'}</button>
   <button class="btn" id="pgGanti" type="button">${daftarBaru ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar'}</button></div></div>`;
 }
@@ -42,7 +42,7 @@ async function masuk() {
   try {
     let o;
     if (daftarBaru) {
-      if (kode !== $('#pgKode2').value) { toast('Kode masuk dan ulangannya tidak sama.'); return; }
+      if (kode !== $('#pgKode2').value) { toast('Kata sandi dan ulangannya tidak sama.'); return; }
       o = await G().api('pDaftar', { nip, kode, nama: $('#pgNama').value });
     } else o = await G().api('pMasuk', { nip, kode });
     sesi = { nip: o.nip || nip, kode, nama: o.nama, ttd: o.ttd || '' }; simpanSesi(); daftarBaru = false; tab = 'binaan';
@@ -50,7 +50,7 @@ async function masuk() {
   } catch (e) { toast(e.message); }
 }
 
-async function muatDaftar() { try { daftar = (await api('pSekolah', {})).sekolah || []; } catch (e) { toast(e.message); if (/kode masuk salah/i.test(e.message)) { sesi = null; simpanSesi(); } } render(); }
+async function muatDaftar() { try { daftar = (await api('pSekolah', {})).sekolah || []; } catch (e) { toast(e.message); if (/(kode masuk|kata sandi) salah/i.test(e.message)) { sesi = null; simpanSesi(); } } render(); }
 function binaanHtml() {
   const urut = [...daftar].sort((a, b) => (b.status === 'diajukan') - (a.status === 'diajukan') || a.npsn.localeCompare(b.npsn));
   const n = s => daftar.filter(x => x.status === s).length;

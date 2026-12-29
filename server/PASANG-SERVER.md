@@ -13,5 +13,5 @@ Server ini menghubungkan aplikasi sekolah dengan aplikasi pengawas. Data tersimp
 
 Catatan
 - Bila `Code.gs` diperbarui, buka **Terapkan → Kelola penerapan → Edit → Versi: Versi baru → Terapkan** agar URL tetap sama.
-- Admin dapat melihat atau memperbaiki data langsung di spreadsheet (misalnya memindahkan NPSN binaan ke pengawas lain di lembar **Binaan**, atau menghapus baris pengawas yang lupa kode masuk agar dapat mendaftar ulang).
-- Kode masuk pengawas disimpan dalam bentuk sandi acak (hash), bukan teks asli.
+- Admin dapat melihat atau memperbaiki data langsung di spreadsheet (misalnya memindahkan NPSN binaan ke pengawas lain di lembar **Binaan**, atau menghapus baris pengawas yang lupa kata sandi agar dapat mendaftar ulang).
+- Kata sandi pengawas disimpan dalam bentuk sandi acak (hash), bukan teks asli.

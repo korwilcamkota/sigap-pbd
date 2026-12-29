@@ -54,7 +54,7 @@ function doPost(e) {
 function pengawas_(q) {
   var nip = String(q.nip || '').replace(/\s/g, '');
   var p = rows_('Pengawas').filter(function (r) { return r.nip === nip; })[0];
-  if (!p || p.kodeHash !== sha_(nip + ':' + q.kode)) throw new Error('NIP atau kode masuk salah.');
+  if (!p || p.kodeHash !== sha_(nip + ':' + q.kode)) throw new Error('NIP atau kata sandi salah.');
   return p;
 }
 function binaan_(nip) { return rows_('Binaan').filter(function (r) { return r.nip === nip; }).map(function (r) { return r.npsn; }); }
@@ -83,7 +83,7 @@ var API = {
   /* ===== pengawas ===== */
   pDaftar: function (q) {
     var nip = String(q.nip || '').replace(/\s/g, ''); if (!/^\d{8,20}$/.test(nip)) throw new Error('NIP tidak valid.');
-    if (String(q.kode || '').length < 6) throw new Error('Kode masuk minimal 6 karakter.');
+    if (String(q.kode || '').length < 6) throw new Error('Kata sandi minimal 6 karakter.');
     if (!String(q.nama || '').trim()) throw new Error('Nama pengawas wajib diisi.');
     if (rows_('Pengawas').some(function (r) { return r.nip === nip; })) throw new Error('NIP ini sudah terdaftar. Silakan masuk.');
     sheet_('Pengawas').appendRow(["'" + nip, String(q.nama).trim(), sha_(nip + ':' + q.kode), '', now_()]);
