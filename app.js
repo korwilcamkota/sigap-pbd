@@ -622,7 +622,7 @@ function arkasKegHtml(keg, cls) {
       if (rr.length) h += `<div class="tbl-wrap rtw" style="margin-top:8px"><table class="rt"><thead><tr><th>Uraian (barang/jasa)</th><th>Bulan</th><th class="num">Jumlah</th><th>Satuan</th><th class="num">Harga satuan</th><th class="num">Total</th><th></th></tr></thead><tbody>${rr.map(a => barisHtml(a)).join('')}</tbody></table></div>`;
       h += `</div>`;
     });
-    h += `<div class="row-actions"><button class="btn sm" data-tambahkode="${esc(k.id)}" type="button">+ Tambah kode ARKAS lain</button></div></div>`;
+    h += `<div class="row-actions"><button class="btn sm" data-tambahkode="${esc(k.id)}" type="button" title="Dipakai bila belanja kegiatan ini berasal dari lebih dari satu kode ARKAS">+ Tambah kode ARKAS untuk kegiatan ini</button> <span class="small">(opsional, bila butuh kode kedua)</span></div></div>`;
   });
   return h;
 }

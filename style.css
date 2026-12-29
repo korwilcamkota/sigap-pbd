@@ -234,7 +234,8 @@ input.lain{width:100%;margin-top:6px;font-size:.88rem}
 .nara .btn small{display:block;font-weight:400;color:#5b6b80}
 .modebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-4px 0 12px}
 .sec.auto ul{margin:6px 0 10px;padding-left:18px}
-.lkeg{border-top:1px solid var(--line);padding:12px 0 6px}
+.lkeg{border-top:3px solid #d5deea;padding:16px 0 12px;margin-top:6px}
+.lkeg .row-actions{margin-top:8px;align-items:center}
 .lkeg:first-of-type{border-top:0}
 .lkeg h3{margin:2px 0 8px;font-size:1rem}
 .modebar.rinci{background:#f3f7fd;border:1px dashed #7ea2d8;border-radius:8px;padding:6px 10px}
