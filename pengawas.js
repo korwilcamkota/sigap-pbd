@@ -52,15 +52,17 @@ async function masuk() {
 }
 
 async function muatDaftar() { try { daftar = (await api('pSekolah', {})).sekolah || []; } catch (e) { toast(e.message); if (/(kode masuk|kata sandi) salah/i.test(e.message)) { sesi = null; simpanSesi(); } } render(); }
+const SD_KOTA = Object.fromEntries(Object.entries(window.SD_KOTA || {}).map(([k, v]) => [k, v[0]]));
+const namaSD = (n, x) => SD_KOTA[n] || (x && x.nama) || '';
 function binaanHtml() {
   const urut = [...daftar].sort((a, b) => (b.status === 'diajukan') - (a.status === 'diajukan') || a.npsn.localeCompare(b.npsn));
   const n = s => daftar.filter(x => x.status === s).length;
   return `<h1>Sekolah binaan</h1>
   <p class="lead">Masukkan NPSN sekolah binaan. Laporan yang diajukan sekolah dengan NPSN tersebut akan muncul di sini untuk diperiksa dan disetujui.</p>
-  <div class="card"><div class="filters"><input id="pgNpsn" type="text" inputmode="numeric" maxlength="8" placeholder="NPSN 8 digit" aria-label="NPSN sekolah binaan" style="max-width:220px"><button class="btn primary" id="pgTambah" type="button">Tambahkan sekolah binaan</button><button class="btn" id="pgSegar" type="button">Muat ulang</button></div>
+  <div class="card"><div class="filters"><input id="pgNpsn" type="text" inputmode="numeric" maxlength="8" placeholder="NPSN 8 digit" aria-label="NPSN sekolah binaan" style="max-width:220px"><span id="pgNamaSD" class="small" style="align-self:center"></span><button class="btn primary" id="pgTambah" type="button">Tambahkan sekolah binaan</button><button class="btn" id="pgSegar" type="button">Muat ulang</button></div>
   <p class="small">${daftar.length} sekolah · ${n('diajukan')} menunggu persetujuan · ${n('disetujui')} disetujui · ${n('belum')} belum mengajukan</p></div>
   <div class="card">${daftar.length ? `<div class="tbl-wrap"><table><thead><tr><th>NPSN</th><th>Nama sekolah</th><th>Status</th><th>Diajukan</th><th></th></tr></thead><tbody>${urut.map(x => `<tr>
-    <td>${esc(x.npsn)}</td><td>${esc(x.nama || '–')}</td><td>${pill(x.status)}</td><td>${esc(x.diajukan ? tglIndo(x.diajukan) : '–')}</td>
+    <td>${esc(x.npsn)}</td><td>${esc(namaSD(x.npsn, x) || '–')}</td><td>${pill(x.status)}</td><td>${esc(x.diajukan ? tglIndo(x.diajukan) : '–')}</td>
     <td style="white-space:nowrap">${x.status !== 'belum' ? `<button class="btn sm primary" type="button" data-periksa="${esc(x.npsn)}">${x.status === 'disetujui' ? 'Lihat' : 'Periksa'}</button> ` : ''}<button class="btn sm danger" type="button" data-hapus="${esc(x.npsn)}">Hapus</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small">Belum ada sekolah binaan. Tambahkan NPSN di atas.</p>'}</div>`;
 }
 
@@ -138,7 +140,7 @@ document.addEventListener('click', async e => {
   if (t.id === 'pgKeluar') { sesi = null; simpanSesi(); daftar = []; periksa = null; return render(); }
   if (d.tab) { tab = d.tab; periksa = tab === 'periksa' ? periksa : null; render(); if (tab === 'binaan') muatDaftar(); return; }
   if (t.id === 'pgSegar') return muatDaftar();
-  if (t.id === 'pgTambah') { const n = $('#pgNpsn').value.trim(); if (!/^[0-9A-Za-z]{8}$/.test(n)) { toast('NPSN harus 8 karakter.'); return; } try { daftar = (await api('pTambah', { npsn: n })).sekolah || []; toast('Sekolah binaan ditambahkan.'); render(); } catch (x) { toast(x.message); } return; }
+  if (t.id === 'pgTambah') { const n = $('#pgNpsn').value.trim(); if (!/^[0-9A-Za-z]{8}$/.test(n)) { toast('NPSN harus 8 karakter.'); return; } try { daftar = (await api('pTambah', { npsn: n })).sekolah || []; toast((SD_KOTA[n] || 'Sekolah') + ' ditambahkan ke daftar binaan.'); render(); } catch (x) { toast(x.message); } return; }
   if (d.hapus) { if (!confirm(`Hapus NPSN ${d.hapus} dari daftar sekolah binaan? Laporan sekolah tidak ikut terhapus.`)) return; try { daftar = (await api('pHapus', { npsn: d.hapus })).sekolah || []; render(); } catch (x) { toast(x.message); } return; }
   if (d.periksa) return bukaPeriksa(d.periksa);
   if (t.id === 'pgSetujui') return setujui();
@@ -147,6 +149,9 @@ document.addEventListener('click', async e => {
   if (t.id === 'pgHapusTtd') return simpanProfil('');
 });
 document.addEventListener('change', async e => { if (e.target.id === 'pgTtd' && e.target.files[0]) { try { simpanProfil(await kecilkan(e.target.files[0])); } catch (x) { toast('Gambar tidak dapat dibaca.'); } } });
+document.addEventListener('input', e => { if (e.target.id !== 'pgNpsn') return; const v = e.target.value.trim(), o = $('#pgNamaSD'); if (!o) return;
+  const ada = daftar.some(x => x.npsn === v);
+  o.innerHTML = v.length < 8 ? '' : SD_KOTA[v] ? `<b>${esc(SD_KOTA[v])}</b>${ada ? ' · sudah ada di daftar' : ''}` : 'NPSN tidak ada di daftar SD Kecamatan Kota. Nama muncul setelah sekolah mengajukan laporan.'; });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('#pgView') && (e.target.id === 'pgKode' || e.target.id === 'pgKode2')) masuk(); });
 
 render(); if (sesi) muatDaftar();

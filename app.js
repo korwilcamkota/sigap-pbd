@@ -379,8 +379,8 @@ function rIdentitas() {
   <p class="lead">Isi data sekolah dan pagu BOSP. Pagu dipakai untuk menghitung rambu buku, sarpras, dan honor.</p>
   <div class="notice">Baru pertama kali memakai SIGAP PBD? <a href="panduan/Panduan-SIGAP-PBD-untuk-Sekolah.docx" download="Panduan SIGAP PBD untuk Sekolah.docx"><b>Unduh Panduan untuk Sekolah</b></a> (Word, 1 halaman).</div>
   <div class="card"><div class="grid">
-    ${field('Nama sekolah', 'identitas.nama', I.nama, { ph: 'SD Negeri ...' })}
-    ${field('NPSN', 'identitas.npsn', I.npsn, { mode: 'numeric' })}
+    ${field('NPSN', 'identitas.npsn', I.npsn, { mode: 'numeric', hint: 'Isi lebih dulu. Nama dan status sekolah terisi otomatis sesuai Dapodik.' })}
+    ${field('Nama sekolah', 'identitas.nama', I.nama, { ph: 'Terisi otomatis dari NPSN', hint: (window.SD_KOTA || {})[I.npsn] ? 'Nama resmi Dapodik' : '' })}
     ${field('Status sekolah', 'identitas.status', I.status, { select: [['negeri', 'Negeri (honor maks. 20%)'], ['swasta', 'Swasta (honor maks. 40%)']] })}
     ${field('Tahun anggaran ARKAS', 'identitas.tahun', I.tahun, { mode: 'numeric' })}
     ${field('Jumlah murid', 'identitas.murid', I.murid, { mode: 'numeric' })}
@@ -834,7 +834,7 @@ document.addEventListener('input', e => {
     setPath(t.dataset.p, t.value); save();
     if (t.dataset.ssh != null) { const a = S.arkas[+t.dataset.ssh]; if (a.rek) { a.rek = ''; a.max = null; } tampilSaran(t); }
     if (t.dataset.p.startsWith('arkas.')) { const ai = +t.dataset.p.split('.')[1]; const a = S.arkas[ai]; const inf = document.querySelector(`[data-info="${ai}"]`); if (inf) inf.innerHTML = infoSSH(a); const hi = document.querySelector(`[data-p="arkas.${ai}.harga"]`); if (hi) hi.classList.toggle('lewat', !!(a.max && num(a.harga) > a.max)); const td = document.querySelector(`[data-total="${ai}"]`); if (td) td.textContent = rp(num(a.jumlah) * num(a.harga)); if (t.classList.contains('est') && t.dataset.p.endsWith('harga')) { t.classList.remove('est'); const f = t.parentNode.querySelector('.flag'); if (f) f.remove(); } refreshRambu(); }
-    if (t.dataset.p.startsWith('identitas.pagu')) {}
+    if (t.dataset.p === 'identitas.npsn') { const r = (window.SD_KOTA || {})[t.value.trim()]; if (r) { S.identitas.nama = r[0]; S.identitas.status = r[1]; save(); const n = $('#f_identitas_nama'), st = $('#f_identitas_status'); if (n) n.value = r[0]; if (st) st.value = r[1]; toast('Nama sekolah sesuai Dapodik: ' + r[0]); } }
   }
 });
 document.addEventListener('change', async e => {
