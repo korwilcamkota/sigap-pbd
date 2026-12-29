@@ -49,7 +49,7 @@ async function raporTerisi(S, berkasBaru) {
   };
   const ind = k => g.indByKode(k) || {};
   const pil = id => S.pilihan.find(p => p.id === id) || {};
-  const keg = S.pilihan.flatMap(p => S.kegiatan.filter(k => k.pilihanId === p.id));
+  const keg = S.pilihan.flatMap(p => S.kegiatan.filter(k => k.pilihanId === p.id)).concat(S.kegiatan.filter(k => k.wajib));
 
   /* --- 3. Lembar Kerja RKJP --- */
   const pR = lembar(/RKJP/i); let a = await baca(pR);
@@ -59,7 +59,7 @@ async function raporTerisi(S, berkasBaru) {
   const bR = (keg.length ? keg : [null]).map((k, i) => {
     const n = 13 + i; if (!k) return row(n, 20.1, [cn(`A${n}`, sR[0], 1), ...['B', 'C', 'D', 'E', 'F'].map((c, j) => cs(c + n, sR[j + 1], ''))]);
     const p = pil(k.pilihanId); const ak = (p.akar || []).find(x => x.id === k.akarId);
-    const v = [`${p.kode || ''} ${ind(p.kode).nama || ''}`.trim(), ak ? ak.label : (p.akar || []).map(x => x.label).join('; '), g.istilah(k.nama), g.istilah(k.implementasi) || '', k.biaya ? 'Ya' : 'Tidak'];
+    const v = [k.wajib ? 'Rambu BOSP: belanja buku minimal 10% dana BOSP' : `${p.kode || ''} ${ind(p.kode).nama || ''}`.trim(), k.wajib ? '–' : ak ? ak.label : (p.akar || []).map(x => x.label).join('; '), g.istilah(k.nama), g.istilah(k.implementasi) || '', k.biaya ? 'Ya' : 'Tidak'];
     return row(n, tinggi([[v[0], 34.9], [v[1], 29.9], [v[2], 34.1], [v[3], 72]]), [cn(`A${n}`, sR[0], i + 1), ...['B', 'C', 'D', 'E', 'F'].map((c, j) => cs(c + n, sR[j + 1], v[j]))]);
   });
   const hR = ganti(a, 13, 16, bR); zip.file(pR, hR.xml);

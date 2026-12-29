@@ -59,9 +59,23 @@ function analisis(S, c) {
   return { kaitan, evaluasi, saran, segera };
 }
 
+function aspekVerif(S, c, pg, lj) {
+  return [
+      ['Indikator prioritas dipilih dari capaian Rapor Pendidikan', S.pilihan.length ? `${S.pilihan.length} indikator` : 'Belum ada'],
+      ['Akar masalah teridentifikasi untuk setiap prioritas', S.pilihan.every(q => (q.akar || []).length) ? 'Lengkap' : 'Belum lengkap'],
+      ['Kegiatan benahi menjawab akar masalah (RKJP)', `${S.kegiatan.length} kegiatan`],
+      ['Rincian ARKAS memakai kode referensi dan SSH Kudus', c.nonSSH ? `${c.nonSSH} baris di luar SSH` : 'Sesuai'],
+      ['Harga satuan tidak melebihi SSH', c.lewat ? `${c.lewat} baris melebihi` : 'Sesuai'],
+      ['Rambu BOSP (buku, sarpras, honor)', !pg ? 'Pagu belum diisi' : [c.P <= .2 * pg, c.H <= c.honorMax * pg].every(Boolean) ? 'Sesuai' + (c.B < .1 * pg ? '; buku dipenuhi dari belanja rutin' : '') : 'Ada yang melebihi'],
+      ['Tidak ada kegiatan yang dilarang', c.larang.length ? `${c.larang.length} baris` : 'Sesuai'],
+      ['Program kerja dan rencana evaluasi', lj && (((S.lanjut || {}).kepsek || {}).prog || []).length ? 'Terisi' : 'Perlu dilengkapi']];
+}
 /* ================= MODEL LAPORAN ================= */
 function model(S, lampiranSaja) {
-  const g = G(); const I = S.identitas; const R = S.rapor;
+  const g = G(); const R = S.rapor;
+  /* data pengawas hanya dari verifikasi di aplikasi pengawas; bila belum disetujui, dikosongkan untuk diisi tangan */
+  const V = S.verif && S.verif.status === 'disetujui' ? S.verif : null;
+  const I = Object.assign({}, S.identitas, V ? { pengawas: V.nama || '', nipPengawas: V.nip || '', ttdPengawas: V.ttd || '', tglVerif: V.tgl || '' } : { pengawas: '', nipPengawas: '', ttdPengawas: '', tglVerif: '' });
   if (!R) throw new Error('Unggah Rapor terlebih dahulu.');
   const lj = LJ(); if (lj) lj.ensure();
   const c = g.hitung(); const nama = I.nama || R.nama; const ind = k => g.indByKode(k) || {};
@@ -96,17 +110,9 @@ function model(S, lampiranSaja) {
     /* lembar verifikasi pengawas */
     add({ t: 'hc', text: 'LEMBAR VERIFIKASI', pb: true });
     p(`Lembar ini diisi pengawas sekolah saat memverifikasi Laporan PBD dan rancangan ARKAS ${nama} Tahun Anggaran ${I.tahun}. Kolom “Hasil cek aplikasi” terisi otomatis dari data yang dimasukkan sekolah; kolom penilaian dan catatan diisi pengawas.`, { just: true });
-    const vk = [
-      ['Indikator prioritas dipilih dari capaian Rapor Pendidikan', S.pilihan.length ? `${S.pilihan.length} indikator` : 'Belum ada'],
-      ['Akar masalah teridentifikasi untuk setiap prioritas', S.pilihan.every(q => (q.akar || []).length) ? 'Lengkap' : 'Belum lengkap'],
-      ['Kegiatan benahi menjawab akar masalah (RKJP)', `${S.kegiatan.length} kegiatan`],
-      ['Rincian ARKAS memakai kode referensi dan SSH Kudus', c.nonSSH ? `${c.nonSSH} baris di luar SSH` : 'Sesuai'],
-      ['Harga satuan tidak melebihi SSH', c.lewat ? `${c.lewat} baris melebihi` : 'Sesuai'],
-      ['Rambu BOSP (buku, sarpras, honor)', !pg ? 'Pagu belum diisi' : [c.P <= .2 * pg, c.H <= c.honorMax * pg].every(Boolean) ? 'Sesuai' + (c.B < .1 * pg ? '; buku dipenuhi dari belanja rutin' : '') : 'Ada yang melebihi'],
-      ['Tidak ada kegiatan yang dilarang', c.larang.length ? `${c.larang.length} baris` : 'Sesuai'],
-      ['Program kerja dan rencana evaluasi', lj && (((S.lanjut || {}).kepsek || {}).prog || []).length ? 'Terisi' : 'Perlu dilengkapi']];
-    tbl(['No', 'Aspek verifikasi', 'Hasil cek aplikasi', 'Penilaian pengawas', 'Catatan'], vk.map((r, i) => [i + 1, r[0], r[1], '☐ Sesuai\n☐ Perbaiki', '']), [550, 3300, 2000, 1750, W_P - 7600], { size: 18 });
-    tbl(['Rekomendasi pengawas'], [['\n\n\n']], [W_P], { size: 20 });
+    const vk = aspekVerif(S, c, pg, lj);
+    tbl(['No', 'Aspek verifikasi', 'Hasil cek aplikasi', 'Penilaian pengawas', 'Catatan'], vk.map((r, i) => { const n = V && V.nilai ? V.nilai[i] : ''; return [i + 1, r[0], r[1], n === 'Sesuai' ? '☑ Sesuai\n☐ Perbaiki' : n === 'Perbaiki' ? '☐ Sesuai\n☑ Perbaiki' : '☐ Sesuai\n☐ Perbaiki', V && V.catatan ? V.catatan[i] || '' : '']; }), [550, 3300, 2000, 1750, W_P - 7600], { size: 18 });
+    tbl(['Rekomendasi pengawas'], [[V && String(V.rekom || '').trim() ? String(V.rekom).trim() : '\n\n\n']], [W_P], { size: 20 });
     add({ t: 'signOne', pos: 'R', lines: [`${I.tempat || 'Kudus'}, ${I.tglVerif ? tglX(I.tglVerif) : '.............................'}`, 'Pengawas Sekolah', I.pengawas || '(.............................)', 'NIP ' + (I.nipPengawas || '')], ttd: 'ttdPengawas' });
     add({ t: 'hc', text: 'KATA PENGANTAR', pb: true });
     p(`Puji syukur ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat-Nya sehingga Laporan Perencanaan Berbasis Data (PBD) dan Rancangan ARKAS ${nama} Tahun Anggaran ${I.tahun} dapat diselesaikan.`, { just: true, indent: true });
@@ -248,6 +254,8 @@ function model(S, lampiranSaja) {
     const x = ind(q.kode); rkjpRows.push({ group: `${q.kode} ${x.nama || ''} (${x.kategori || ''} ${x.skorT || ''})` });
     S.kegiatan.filter(k => k.pilihanId === q.id).forEach(k => { const ak = q.akar.find(a => a.id === k.akarId); rkjpRows.push([++no, ak ? ak.label : q.akar.map(a => a.label).join('; '), g.istilah(k.nama), g.istilah(k.implementasi) || '–', k.biaya ? 'Ya' : 'Tidak', g.ASPEK[k.aspek] || '', k.pj || '–', k.waktu || '–']); });
   });
+  const wj = S.kegiatan.filter(k => k.wajib);
+  if (wj.length) { rkjpRows.push({ group: 'Kegiatan wajib rambu BOSP (belanja buku minimal 10%)' }); wj.forEach(k => rkjpRows.push([++no, 'Rambu BOSP: belanja buku minimal 10% dana BOSP', g.istilah(k.nama), g.istilah(k.implementasi) || '–', k.biaya ? 'Ya' : 'Tidak', g.ASPEK[k.aspek] || '', k.pj || '–', k.waktu || '–'])); }
   tbl(['No', 'Akar masalah', 'Kegiatan benahi', 'Penjelasan implementasi', 'Biaya?', 'Aspek perencanaan', 'Penanggung jawab', 'Waktu'], rkjpRows, [560, 2200, 2800, 2900, 950, 1850, 1600, W_L - 12860], { size: 17 });
 
   h1(lampiranSaja ? 'B. RANCANGAN ARKAS' : 'BAB 8 RANCANGAN ARKAS');
@@ -558,5 +566,5 @@ async function excel(S) {
   g.unduh(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `RKJP dan ARKAS ${safeName(nama)} TA ${I.tahun}.xlsx`);
 }
 
-window.SIGAP_EXPORT = { laporan, excel, pratinjau, model };
+window.SIGAP_EXPORT = { aspekVerif: S => { const g = G(); const c = g.hitung(); const lj = LJ(); if (lj) lj.ensure(); return aspekVerif(S, c, c.pagu, lj); }, laporan, excel, pratinjau, model };
 })();

@@ -70,6 +70,7 @@ const blank = () => ({
   identitas: { nama: '', npsn: '', status: 'negeri', murid: '', rombel: '', pagu: '', tahun: '2027', kepsek: '', nipKepsek: '', pengawas: '', nipPengawas: '', tempat: 'Kudus', kecamatan: 'Kota', tanggal: '', ttdKepsek: '', ttdPengawas: '', logo: '', komite: '', bendahara: '', nipBendahara: '', tim: '', visi: '', misi: '', tujuan: '', tglVerif: '' },
   rapor: null, pilihan: [], kegiatan: [], arkas: [], honorCek: { asn: false, dapodik: false, nuptk: false, tpg: false }, lanjut: null
 });
+const MODE_PENGAWAS = !!window.SIGAP_PENGAWAS;
 let S = load() || blank();
 /* Sesuaikan isian ARKAS lama dengan SSH tahun berjalan: nama yang masih ada diperbarui batas harga & rekeningnya,
    nama yang sudah tidak ada dilepas dari SSH agar dipilih ulang. */
@@ -93,9 +94,9 @@ if (S && S.arkas && S.defVersi !== 1) { S.arkas.forEach(terapkanDefault); S.defV
 let uid = Date.now() % 100000;
 const nid = p => p + (++uid).toString(36);
 
-function load() { try { const t = localStorage.getItem(STORE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+function load() { if (MODE_PENGAWAS) return null; try { const t = localStorage.getItem(STORE); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
 let saveT;
-function save(diam) { if (!diam) S.diubah = new Date().toISOString(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
+function save(diam) { if (MODE_PENGAWAS) return; if (!diam) S.diubah = new Date().toISOString(); clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }, 300); }
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -235,7 +236,7 @@ function hitung() {
     if (a.max && num(a.harga) > a.max) out.lewat++;
     if (!a.rek && !/^07\.12\.|^06\.07\./.test(a.kode)) out.nonSSH++;
     if (isKonsumsi(a)) { out.konsumsi++; out.konsumsiRp += t; if (!a.syaratOK) out.konsumsiBelum++; if (ATURAN.makanBerat.test(a.uraian || '')) out.makanBerat++; }
-    if (!a.kode || !num(a.jumlah) || !num(a.harga) || !a.bulan) out.kosong++;
+    if (!isWajib(a) && (!a.kode || !num(a.jumlah) || !num(a.harga) || !a.bulan)) out.kosong++;
   });
   out.honorMax = S.identitas.status === 'swasta' ? ATURAN.honorSwasta : ATURAN.honorNegeri;
   return out;
@@ -253,6 +254,7 @@ function render() {
   const R_ = ringkasMode(), n = R_ ? STEPS_R.length : STEPS.length, cur = R_ ? stepR() : S.step;
   $('#btnPrev').style.visibility = cur ? 'visible' : 'hidden';
   $('#btnNext').style.visibility = cur < n - 1 ? 'visible' : 'hidden';
+  if (R_ && cur === 3 && S.rapor) { hashState(S).then(h => { if (h !== hashNow) { hashNow = h; if (stepR() === 3) render(); } }); }
   if (R_) [rIdentitas, rRapor, rLengkapi, rLaporan][cur]();
   else [rIdentitas, rRapor, rIdentifikasi, rRKJP, rARKAS, () => window.SIGAP_LANJUT.render(), rLaporan][S.step]();
   const h1 = view().querySelector('h1');
@@ -289,7 +291,13 @@ function kurang(step) {
     if (!I.nama) add('Nama sekolah belum diisi', '[data-p="identitas.nama"]');
     if (!num(I.pagu)) add('Pagu BOSP belum diisi', '[data-p="identitas.pagu"]');
     if (!I.kepsek) add('Nama kepala sekolah belum diisi', '[data-p="identitas.kepsek"]');
-    if (!I.pengawas) add('Nama pengawas sekolah belum diisi', '[data-p="identitas.pengawas"]');
+    if (!I.npsn) add('NPSN belum diisi (dipakai untuk mengajukan ke pengawas)', '[data-p="identitas.npsn"]');
+    if (!I.komite) add('Nama ketua komite belum diisi', '[data-p="identitas.komite"]');
+    if (!I.bendahara) add('Nama bendahara BOS belum diisi', '[data-p="identitas.bendahara"]');
+    if (!String(I.tim || '').trim()) add('Tim penyusun belum diisi', '#f_tim');
+    if (!String(I.visi || '').trim()) add('Visi sekolah belum diisi', '#f_visi');
+    if (!String(I.misi || '').trim()) add('Misi sekolah belum diisi', '#f_misi');
+    if (!String(I.tujuan || '').trim()) add('Tujuan sekolah belum diisi', '#f_tujuan');
   } else if (step === 1) {
     if (!S.rapor) add('File Rapor PBD belum diunggah', '#drop');
   } else if (!S.rapor) {
@@ -303,7 +311,7 @@ function kurang(step) {
   } else if (step === 4) {
     const grp = (t, list, sel) => { if (list.length) add(`${t} (${list.length} ${sel.unit})`, sel.f(list[0])); };
     grp('Kode ARKAS belum dipilih', S.kegiatan.filter(k => k.biaya && !S.arkas.some(a => a.kegiatanId === k.id)), { unit: 'kegiatan', f: k => `[data-gantikode="${k.id}"]` });
-    const idx = f => S.arkas.map((a, ai) => ai).filter(ai => f(S.arkas[ai]));
+    const idx = f => S.arkas.map((a, ai) => ai).filter(ai => !isWajib(S.arkas[ai]) && f(S.arkas[ai]));
     const baris = { unit: 'baris' };
     grp('Asal narasumber belum dipilih', idx(a => isNara(a)), Object.assign({ f: ai => `[data-info="${ai}"]` }, baris));
     grp('Barang/jasa belum dipilih dari SSH', idx(a => !isNara(a) && !a.rek && !/^07\.12\.|^06\.07\./.test(a.kode)), Object.assign({ f: ai => `[data-p="arkas.${ai}.uraian"]` }, baris));
@@ -384,29 +392,25 @@ function rIdentitas() {
   <div class="card"><h3>Pengesahan</h3><div class="grid">
     ${field('Nama kepala sekolah', 'identitas.kepsek', I.kepsek)}
     ${field('NIP kepala sekolah', 'identitas.nipKepsek', I.nipKepsek)}
-    ${field('Nama pengawas sekolah', 'identitas.pengawas', I.pengawas)}
-    ${field('NIP pengawas sekolah', 'identitas.nipPengawas', I.nipPengawas)}
     ${field('Tempat penandatanganan', 'identitas.tempat', I.tempat)}
     ${field('Tanggal penandatanganan', 'identitas.tanggal', I.tanggal, { type: 'date' })}
   </div>
   <div class="grid" style="margin-top:12px">
     <div class="field"><label>Scan tanda tangan kepala sekolah (opsional)</label><input type="file" accept="image/png,image/jpeg" data-ttd="ttdKepsek">${I.ttdKepsek ? `<img class="sigimg" src="${I.ttdKepsek}" alt="Tanda tangan kepala sekolah"><button class="btn sm danger" data-hapusttd="ttdKepsek" type="button">Hapus</button>` : ''}</div>
-    <div class="field"><label>Scan tanda tangan pengawas (opsional)</label><input type="file" accept="image/png,image/jpeg" data-ttd="ttdPengawas">${I.ttdPengawas ? `<img class="sigimg" src="${I.ttdPengawas}" alt="Tanda tangan pengawas"><button class="btn sm danger" data-hapusttd="ttdPengawas" type="button">Hapus</button>` : ''}</div>
-  </div><p class="small">Gunakan gambar PNG/JPG berlatar putih atau transparan. Gambar hanya disimpan di perangkat ini dan di File Kerja.</p></div>
-  <details class="card opsional" ${I.komite || I.visi || I.tim ? 'open' : ''}><summary><h3>Data tambahan untuk laporan (opsional)</h3></summary>
-  <p class="small">Dipakai di lembar pengesahan, lembar verifikasi, dan profil sekolah. Jika dikosongkan, laporan menampilkan titik-titik untuk diisi tangan.</p>
+  </div><p class="small">Gunakan gambar PNG/JPG berlatar putih atau transparan. Nama, NIP, tanda tangan pengawas, dan tanggal verifikasi diisi oleh pengawas di aplikasi pengawas setelah laporan diajukan (Langkah 4).</p></div>
+  <div class="card"><h3>Komite, bendahara, dan tim penyusun</h3>
   <div class="grid">
     ${field('Nama ketua komite sekolah', 'identitas.komite', I.komite || '')}
-    ${field('Tanggal verifikasi pengawas', 'identitas.tglVerif', I.tglVerif || '', { type: 'date' })}
     ${field('Nama bendahara BOS', 'identitas.bendahara', I.bendahara || '')}
-    ${field('NIP bendahara', 'identitas.nipBendahara', I.nipBendahara || '')}
+    ${field('NIP bendahara (bila ada)', 'identitas.nipBendahara', I.nipBendahara || '')}
   </div>
-  <div class="field"><label for="f_tim">Tim penyusun (satu orang per baris: Nama - Jabatan)</label><textarea id="f_tim" data-p="identitas.tim" placeholder="Contoh: Siti Aminah, S.Pd. - Ketua">${esc(I.tim || '')}</textarea></div>
+  <div class="field"><label for="f_tim">Tim penyusun (satu orang per baris: Nama - Jabatan)</label><textarea id="f_tim" data-p="identitas.tim" placeholder="Contoh: Siti Aminah, S.Pd. - Ketua">${esc(I.tim || '')}</textarea></div></div>
+  <div class="card"><h3>Visi, misi, dan tujuan sekolah</h3><p class="small">Salin dari KSP sekolah.</p>
   <div class="field"><label for="f_visi">Visi sekolah</label><textarea id="f_visi" data-p="identitas.visi" style="min-height:48px">${esc(I.visi || '')}</textarea></div>
   <div class="grid">
     <div class="field"><label for="f_misi">Misi sekolah (satu butir per baris)</label><textarea id="f_misi" data-p="identitas.misi">${esc(I.misi || '')}</textarea></div>
     <div class="field"><label for="f_tujuan">Tujuan sekolah (satu butir per baris)</label><textarea id="f_tujuan" data-p="identitas.tujuan">${esc(I.tujuan || '')}</textarea></div>
-  </div></details>`;
+  </div></div>`;
 }
 
 function rRapor() {
@@ -506,6 +510,7 @@ function rLengkapi() {
   let h = `<h1>Langkah 3 · Lengkapi Data</h1>`;
   if (!S.rapor) { view().innerHTML = h + `<div class="notice warn">Unggah file Rapor terlebih dahulu di Langkah 2.</div>`; return; }
   if (!S.autoInfo && !S.arkas.length) { susunOtomatis(); }
+  pastikanBuku();
   const B = S.buka || (S.buka = {});
   const isi = { prio: () => tangkap(rIdentifikasi), keg: () => tangkap(rRKJP), lain: () => window.SIGAP_LANJUT.htmlLain() };
   const det = k => `<details class="card lsec" id="lsec-${k}" data-buka-sec="${k}" ${B[k] ? 'open' : ''}><summary><h2>${BUKA[k][0]} ${TAG_OTO}</h2><span class="small">${BUKA[k][1]}</span></summary><div class="lsec-isi">${B[k] ? isi[k]() : ''}</div></details>`;
@@ -575,8 +580,32 @@ function siapkanKegiatan() { // buat kegiatan awal untuk pilihan yang belum puny
       }
     });
   });
-  S.kegiatan = S.kegiatan.filter(k => S.pilihan.some(p => p.id === k.pilihanId));
+  S.kegiatan = S.kegiatan.filter(k => k.wajib || S.pilihan.some(p => p.id === k.pilihanId));
+  pastikanBuku();
   S.arkas = S.arkas.filter(a => S.kegiatan.some(k => k.id === a.kegiatanId && k.biaya));
+}
+/* Kegiatan wajib: pengadaan buku (rambu BOSP minimal 10%). Selalu ada; jumlahnya boleh tidak diisi. */
+const PID_BUKU = '_buku';
+const isWajib = x => !!(x && (x.wajib || (S.kegiatan.find(k => k.id === x.kegiatanId) || {}).wajib));
+function pastikanBuku() {
+  if (!S.rapor || S.kegiatan.some(k => k.wajib === 'buku')) return;
+  const th = S.identitas.tahun || '';
+  const k = { id: nid('k'), pilihanId: PID_BUKU, wajib: 'buku', akarId: '', nama: 'Pengadaan buku teks utama dan buku nonteks untuk memenuhi belanja buku minimal 10% dana BOSP', implementasi: 'Mendata kebutuhan buku teks utama murid dan buku bacaan perpustakaan, lalu membelanjakannya melalui SIPLah sesuai SSH.', insp: '', biaya: true, aspek: 3, pj: 'Kepala sekolah dan bendahara', waktu: `Juli ${th}`.trim(), kodeSaran: ['05.02.03', '05.02.02'] };
+  S.kegiatan.push(k);
+  ['05.02.03', '05.02.02'].forEach(kd => tambahBaku(k.id, kd));
+  S.arkas.filter(a => a.kegiatanId === k.id).forEach(a => { a.bulan = 'Juli'; });
+}
+function kegEditor(k) {
+      const ki = S.kegiatan.indexOf(k);
+      return `<div class="keg"><div class="keg-grid">
+        <div class="field" style="grid-column:1/-1"><label>Kegiatan benahi</label><textarea data-p="kegiatan.${ki}.nama" style="min-height:48px">${esc(k.nama)}</textarea></div>
+        <div class="field" style="grid-column:1/-1"><label>Penjelasan implementasi kegiatan</label><textarea data-p="kegiatan.${ki}.implementasi" placeholder="Siapa, apa, berapa kali, kapan. Contoh: IHT 1 hari untuk 12 guru tentang …">${esc(k.implementasi)}</textarea>
+          ${(k.inspItems || []).length ? `<details><summary>Pilihan kegiatan dari Rapor (${k.inspItems.length}) — klik “Pakai” untuk mengganti kegiatan benahi</summary>${k.konteks ? `<div class="small" style="margin-top:6px"><b>Mengapa penting:</b> ${esc(k.konteks)}</div>` : ''}${k.inspItems.map((x, j) => `<div class="insp"><button class="btn sm" type="button" data-pakai="${ki}|${j}">Pakai</button> ${esc(x)}</div>`).join('')}</details>` : ''}</div>
+        ${field('Butuh biaya?', `kegiatan.${ki}.biaya`, k.biaya ? 'Ya' : 'Tidak', { select: [['Ya', 'Ya'], ['Tidak', 'Tidak']] })}
+        ${field('Aspek perencanaan', `kegiatan.${ki}.aspek`, k.aspek, { select: Object.entries(ASPEK) })}
+        ${field('Penanggung jawab', `kegiatan.${ki}.pj`, k.pj, { ph: 'Kepala sekolah / guru kelas …' })}
+        ${field('Waktu pelaksanaan', `kegiatan.${ki}.waktu`, k.waktu, { ph: 'Juli–Desember 2027' })}
+      </div>${k.wajib ? '' : `<div class="row-actions"><button class="btn sm danger" data-hapuskeg="${esc(k.id)}" type="button">Hapus kegiatan</button></div>`}</div>`;
 }
 function rRKJP() {
   if (!S.pilihan.length) { view().innerHTML = `<h1>Langkah 4 · RKJP</h1><div class="notice warn">Belum ada indikator yang dipilih. Kembali ke Langkah 3.</div>`; return; }
@@ -586,20 +615,10 @@ function rRKJP() {
   S.pilihan.forEach(p => {
     const i = indByKode(p.kode) || {};
     h += `<div class="card"><h3>${esc(p.kode)} ${esc(i.nama || '')} <span class="pill ${pillCls(i.kategori)}">${esc(i.kategori || '')}</span></h3><div class="small">Akar masalah: ${esc(p.akar.map(a => a.label).join('; ') || '–')}</div>`;
-    S.kegiatan.filter(k => k.pilihanId === p.id).forEach(k => {
-      const ki = S.kegiatan.indexOf(k);
-      h += `<div class="keg"><div class="keg-grid">
-        <div class="field" style="grid-column:1/-1"><label>Kegiatan benahi</label><textarea data-p="kegiatan.${ki}.nama" style="min-height:48px">${esc(k.nama)}</textarea></div>
-        <div class="field" style="grid-column:1/-1"><label>Penjelasan implementasi kegiatan</label><textarea data-p="kegiatan.${ki}.implementasi" placeholder="Siapa, apa, berapa kali, kapan. Contoh: IHT 1 hari untuk 12 guru tentang …">${esc(k.implementasi)}</textarea>
-          ${(k.inspItems || []).length ? `<details><summary>Pilihan kegiatan dari Rapor (${k.inspItems.length}) — klik “Pakai” untuk mengganti kegiatan benahi</summary>${k.konteks ? `<div class="small" style="margin-top:6px"><b>Mengapa penting:</b> ${esc(k.konteks)}</div>` : ''}${k.inspItems.map((x, j) => `<div class="insp"><button class="btn sm" type="button" data-pakai="${ki}|${j}">Pakai</button> ${esc(x)}</div>`).join('')}</details>` : ''}</div>
-        ${field('Butuh biaya?', `kegiatan.${ki}.biaya`, k.biaya ? 'Ya' : 'Tidak', { select: [['Ya', 'Ya'], ['Tidak', 'Tidak']] })}
-        ${field('Aspek perencanaan', `kegiatan.${ki}.aspek`, k.aspek, { select: Object.entries(ASPEK) })}
-        ${field('Penanggung jawab', `kegiatan.${ki}.pj`, k.pj, { ph: 'Kepala sekolah / guru kelas …' })}
-        ${field('Waktu pelaksanaan', `kegiatan.${ki}.waktu`, k.waktu, { ph: 'Juli–Desember 2027' })}
-      </div><div class="row-actions"><button class="btn sm danger" data-hapuskeg="${esc(k.id)}" type="button">Hapus kegiatan</button></div></div>`;
-    });
+    S.kegiatan.filter(k => k.pilihanId === p.id).forEach(k => { h += kegEditor(k); });
     h += `<button class="btn sm" data-tambahkeg="${esc(p.id)}" type="button">+ Tambah kegiatan untuk indikator ini</button></div>`;
   });
+  S.kegiatan.filter(k => k.wajib).forEach(k => { h += `<div class="card wajib"><h3>Kegiatan wajib: belanja buku <span class="tag wajib">Rambu BOSP minimal 10%</span></h3><div class="small">Selalu disertakan karena belanja buku minimal 10% dana BOSP. Jumlah eksemplar boleh dilengkapi kemudian di ARKAS; bila kebutuhan buku dipenuhi dari belanja rutin, biarkan kosong.</div>${kegEditor(k)}</div>`; });
   view().innerHTML = h;
 }
 
@@ -614,7 +633,7 @@ function arkasKegHtml(keg, cls) {
     const p = S.pilihan.find(x => x.id === k.pilihanId) || {};
     const rows = S.arkas.filter(a => a.kegiatanId === k.id);
     const kodes = [...new Set(rows.map(a => a.kode))];
-    h += `<div class="${cls}"><div class="small">${esc(p.kode || '')} · ${esc(ASPEK[k.aspek] || '')}</div><h3>${esc(pendek(k.nama || '(kegiatan belum diberi nama)', 160))}</h3>`;
+    h += `<div class="${cls}"><div class="small">${esc(p.kode || (k.wajib ? 'Kegiatan wajib (rambu buku min. 10%)' : ''))} · ${esc(ASPEK[k.aspek] || '')}</div><h3>${esc(pendek(k.nama || '(kegiatan belum diberi nama)', 160))}</h3>`;
     if (k.blokBaru || !kodes.length) kodes.push('');
     kodes.forEach(kd => {
       const rr = rows.filter(a => a.kode === kd);
@@ -701,7 +720,7 @@ function refreshRambu() { const r = $('#rambu'); if (r) r.innerHTML = rambuHtml(
 function cekAkhir() {
   const c = hitung(); const I = S.identitas; const L = [];
   const add = (ok, t, lvl) => L.push({ ok, t, lvl: ok ? '' : (lvl || 'x') });
-  add(I.nama && I.kepsek && I.pengawas, 'Identitas sekolah, kepala sekolah, dan pengawas terisi', 'w');
+  add(I.nama && I.npsn && I.kepsek && I.komite && I.bendahara && String(I.visi || '').trim() && String(I.misi || '').trim(), 'Identitas sekolah, kepala sekolah, komite, bendahara, serta visi dan misi terisi', 'w');
   add(!!S.rapor, 'File Rapor sudah diunggah');
   add(S.pilihan.length > 0, `${S.pilihan.length} indikator dipilih untuk dibenahi`);
   add(S.pilihan.every(p => p.akar.length), 'Setiap indikator punya akar masalah', 'w');
@@ -727,10 +746,76 @@ function rLaporan() {
   <div class="notice">Ingin mengubah indikator, akar masalah, kegiatan, atau kode ARKAS? Semuanya ada di Langkah 3. <button class="btn sm" type="button" data-buka="prio">Buka Langkah 3</button></div>
   <div class="card"><h3>Pemeriksaan</h3><ul class="chk">${L.map(x => `<li class="${x.lvl}">${esc(x.t)}</li>`).join('')}</ul></div>
   <div class="card"><h3>Pratinjau</h3><p class="small">Baca isi laporan di layar sebelum diunduh. Jika ada yang kurang, kembali ke langkah terkait lalu buka pratinjau lagi.</p><div class="dl"><button class="btn" id="pvLaporan" type="button">Pratinjau Laporan PBD<small>Sampul, pengesahan, kata pengantar, daftar isi, BAB I–X</small></button></div></div>
-  <div class="card"><h3>Unduh</h3><div class="dl">
-    <button class="btn primary" id="dlLaporan" type="button">Laporan PBD (Word, A4)<small style="color:#dfe7f3">Lengkap: analisis, RKJP, ARKAS, evaluasi, dan tindak lanjut</small></button>
-    ${S.rapor && S.rapor.berkas ? `<button class="btn" id="dlRapor" type="button">Rapor PBD resmi terisi (Excel)<small>File Rapor asli dengan lembar RKJP dan ARKAS terisi</small></button>` : S.rapor ? `<label class="btn" for="fileRaporAsli">Rapor PBD resmi terisi (Excel)<small>Pilih lagi file Rapor asli (.xlsx) untuk membuatnya</small><input type="file" id="fileRaporAsli" accept=".xlsx" hidden></label>` : ''}
-  </div></div>`;
+  <div class="card" id="ajuanBox">${ajuanHtml()}</div>
+  <div class="card"><h3>Unduh</h3>${siapUnduh() ? '' : '<p class="small">Tombol unduh aktif setelah laporan <b>disetujui pengawas</b>.</p>'}<div class="dl ${siapUnduh() ? '' : 'kunci'}">
+    <button class="btn primary" id="dlLaporan" type="button" ${siapUnduh() ? '' : 'aria-disabled="true"'}>1. Laporan PBD (Word, A4)<small style="color:#dfe7f3">Lengkap: analisis, RKJP, ARKAS, evaluasi, tindak lanjut, dan pengesahan pengawas</small></button>
+    ${S.rapor && S.rapor.berkas ? `<button class="btn" id="dlRapor" type="button" ${siapUnduh() ? '' : 'aria-disabled="true"'}>2. Rapor Pendidikan terisi (Excel)<small>File Rapor asli dengan lembar RKJP dan ARKAS terisi</small></button>` : S.rapor ? `<label class="btn" for="fileRaporAsli">2. Rapor Pendidikan terisi (Excel)<small>Pilih lagi file Rapor asli (.xlsx) untuk membuatnya</small><input type="file" id="fileRaporAsli" accept=".xlsx" hidden></label>` : ''}
+  </div>
+  <details class="manual"><summary>Kondisi khusus: unduh tanpa verifikasi pengawas</summary><p class="small">Pakai hanya bila pengajuan daring tidak memungkinkan. Bagian nama, NIP, tanda tangan pengawas, tanggal verifikasi, dan penilaian lembar verifikasi akan kosong untuk diisi tangan.</p>
+  <div class="row-actions"><button class="btn sm" id="dlLaporanManual" type="button">Unduh Laporan tanpa verifikasi</button>${S.rapor && S.rapor.berkas ? '<button class="btn sm" id="dlRaporManual" type="button">Unduh Rapor terisi tanpa verifikasi</button>' : ''}</div></details></div>`;
+  if (API_URL() && S.identitas.npsn && S.ajuan && !rLaporan._cek) { rLaporan._cek = true; cekStatus(true).finally(() => { setTimeout(() => { rLaporan._cek = false; }, 30000); }); }
+}
+/* ---------- pengajuan ke pengawas ---------- */
+const API_URL = () => String(window.SIGAP_API || '').trim();
+async function api(aksi, q) {
+  const r = await fetch(API_URL(), { method: 'POST', body: JSON.stringify(Object.assign({ aksi }, q)) });
+  const o = await r.json(); if (!o.ok) throw new Error(o.pesan || 'Server menolak permintaan.'); return o;
+}
+const stabil = v => Array.isArray(v) ? '[' + v.map(stabil).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stabil(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
+function intiState(src) { // isi laporan yang dikirim/di-hash (tanpa data tampilan, verifikasi, dan berkas Rapor asli)
+  const o = JSON.parse(JSON.stringify(src));
+  ['verif', 'ajuan', 'diubah', 'disimpan', 'step', 'stepR', 'mode', 'buka', 'sentuh', 'sshVersi', 'defVersi', 'autoInfo'].forEach(k => delete o[k]);
+  if (o.rapor) delete o.rapor.berkas;
+  (o.kegiatan || []).forEach(k => delete k.blokBaru);
+  if (o.lanjut) delete o.lanjut.tampil;
+  if (o.identitas) ['pengawas', 'nipPengawas', 'ttdPengawas', 'tglVerif'].forEach(k => delete o.identitas[k]);
+  return o;
+}
+async function hashState(src) {
+  const t = stabil(intiState(src));
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+let hashNow = '';
+function siapUnduh() { return !API_URL() || !!(S.verif && S.verif.status === 'disetujui' && S.verif.hash && S.verif.hash === hashNow); }
+function ajuanHtml() {
+  const I = S.identitas; const A = S.ajuan; const V = S.verif;
+  let h = `<h3>Ajukan ke pengawas</h3>`;
+  if (!API_URL()) return h + `<div class="notice">Pengajuan daring belum diaktifkan oleh admin. Laporan dapat langsung diunduh; bagian pengawas diisi tangan.</div>`;
+  if (!I.npsn) return h + `<div class="notice warn">Isi <b>NPSN</b> di Langkah 1. NPSN dipakai sebagai kode penghubung dengan aplikasi pengawas.</div>`;
+  h += `<p class="small">Laporan dikirim ke pengawas berdasarkan NPSN <b>${esc(I.npsn)}</b>. Pengawas memeriksa dan menyetujuinya di aplikasi pengawas; setelah disetujui, nama, NIP, tanda tangan pengawas, dan tanggal verifikasi otomatis masuk ke laporan.</p>`;
+  const berubah = A && A.hash && hashNow && A.hash !== hashNow;
+  if (V && V.status === 'disetujui' && V.hash === hashNow) h += `<div class="notice ok">✓ <b>Disetujui</b> oleh ${esc(V.nama || 'pengawas')} pada ${esc(tglIndo(V.tgl))}. Laporan siap diunduh.</div>`;
+  else if (V && V.status === 'disetujui') h += `<div class="notice warn">Laporan pernah disetujui ${esc(V.nama || 'pengawas')} pada ${esc(tglIndo(V.tgl))}, tetapi <b>isinya berubah</b> sesudah itu. Ajukan ulang agar pengawas memeriksa versi terbaru.</div>`;
+  else if (A && A.status === 'diajukan') h += `<div class="notice">${berubah ? '<b>Ada perubahan sejak diajukan.</b> Ajukan ulang agar pengawas memeriksa versi terbaru. ' : ''}Diajukan ${esc(tglIndo(A.tgl))}. <b>Menunggu persetujuan</b> ${A.pengawas ? esc(A.pengawas.replace(/\.$/, '')) : 'pengawas'}.${A.pengawas ? '' : ` <br><b>NPSN ${esc(I.npsn)} belum terdaftar sebagai sekolah binaan.</b> Minta pengawas menambahkan NPSN ini di aplikasi pengawas.`}</div>`;
+  else h += `<div class="notice">Laporan belum diajukan.</div>`;
+  const bisaAjukan = !(V && V.status === 'disetujui' && V.hash === hashNow) && !(A && A.status === 'diajukan' && !berubah);
+  h += `<div class="row-actions">${bisaAjukan ? `<button class="btn primary" id="btnAjukan" type="button">${A ? 'Ajukan ulang ke pengawas' : 'Ajukan ke pengawas'}</button>` : ''}${A ? '<button class="btn" id="btnCekStatus" type="button">Cek status</button>' : ''}</div>`;
+  return h;
+}
+const tglIndo = t => { if (!t) return ''; const d = new Date(String(t).length <= 10 ? t + 'T00:00:00' : t); return isNaN(d) ? t : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
+async function segarAjuan() { hashNow = S.rapor ? await hashState(S) : ''; const b = $('#ajuanBox'); if (b && stepR() === 3) render(); }
+function terapkanStatus(o) {
+  S.ajuan = Object.assign(S.ajuan || {}, { status: o.status, tgl: o.diajukan || (S.ajuan || {}).tgl, hash: o.hash || (S.ajuan || {}).hash, pengawas: o.pengawas || '' });
+  S.verif = o.status === 'disetujui' && o.verif ? Object.assign({ status: 'disetujui' }, o.verif) : null;
+  save(true);
+}
+async function ajukan() {
+  if (!S.identitas.npsn) { toast('Isi NPSN di Langkah 1 terlebih dahulu.'); return; }
+  const kur = [0, 1, 2, 3, 4, 5].flatMap(i => kurang(i));
+  if (kur.length && !confirmRingan(`Masih ada ${kur.length} data utama yang belum lengkap. Tetap ajukan ke pengawas?`)) return;
+  const b = $('#btnAjukan'); if (b) { b.disabled = true; b.textContent = 'Mengirim…'; }
+  try {
+    const inti = intiState(S); const hash = await hashState(S);
+    const o = await api('ajukan', { npsn: S.identitas.npsn, nama: S.identitas.nama || S.rapor.nama, hash, data: JSON.stringify(inti) });
+    terapkanStatus(o); hashNow = hash; render();
+    toast(o.pengawas ? `Terkirim ke ${o.pengawas}. Menunggu persetujuan.` : 'Terkirim. NPSN belum terdaftar di aplikasi pengawas; minta pengawas menambahkannya.');
+  } catch (e) { console.error(e); toast('Gagal mengajukan: ' + e.message); if (b) { b.disabled = false; b.textContent = 'Ajukan ke pengawas'; } }
+}
+async function cekStatus(diam) {
+  if (!API_URL() || !S.identitas.npsn) return;
+  try { const o = await api('status', { npsn: S.identitas.npsn }); if (o.status === 'belum' && !S.ajuan) return; terapkanStatus(o); hashNow = await hashState(S); if (stepR() === 3) render(); if (!diam) toast(o.status === 'disetujui' ? 'Laporan sudah disetujui pengawas.' : o.status === 'diajukan' ? 'Masih menunggu persetujuan pengawas.' : 'Laporan belum diajukan.'); }
+  catch (e) { if (!diam) toast('Gagal memeriksa status: ' + e.message); }
 }
 
 /* ---------------- interaksi ---------------- */
@@ -834,9 +919,13 @@ document.addEventListener('click', e => {
     case 'btnNanti': try { localStorage.setItem(INGAT, String(Date.now() + 864e5)); } catch (e) {} { const n = $('#ingat'); if (n) n.remove(); } break;
     case 'btnBuka': $('#fileKerja').click(); break;
     case 'btnBaru': if (confirmRingan('Mulai baru? Isian yang belum disimpan sebagai File Kerja akan hilang.')) { S = blank(); render(); } break;
-    case 'dlLaporan': window.SIGAP_EXPORT.laporan(S, false).catch(err); break;
+    case 'dlLaporan': if (MODE_PENGAWAS || siapUnduh()) window.SIGAP_EXPORT.laporan(S, false).catch(err); else toast('Laporan dapat diunduh setelah disetujui pengawas. Untuk kondisi khusus, pakai unduh tanpa verifikasi.'); break;
+    case 'dlLaporanManual': if (confirmRingan('Unduh Laporan PBD tanpa verifikasi pengawas? Bagian pengawas akan kosong untuk diisi tangan.')) window.SIGAP_EXPORT.laporan(Object.assign({}, S, { verif: null }), false).catch(err); break;
+    case 'dlRaporManual': if (confirmRingan('Unduh Rapor Pendidikan terisi tanpa verifikasi pengawas?')) unduhRaporTerisi(); break;
+    case 'btnAjukan': ajukan(); break;
+    case 'btnCekStatus': cekStatus(false); break;
     case 'pvLaporan': try { window.SIGAP_EXPORT.pratinjau(S, false); } catch (x) { err(x); } break;
-    case 'dlRapor': unduhRaporTerisi(); break;
+    case 'dlRapor': if (siapUnduh()) unduhRaporTerisi(); else toast('Rapor terisi dapat diunduh setelah disetujui pengawas.'); break;
     case 'btnAuto': susunOtomatis(); render(); toast('Susun otomatis selesai. Periksa isian yang ditandai di setiap langkah.'); break;
   }
 });
@@ -896,8 +985,8 @@ document.addEventListener('dragover', e => { const d = e.target.closest && e.tar
 document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) muatRapor(f); } });
 
-window.SIGAP = { cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir, render, save, esc, tandai, SUMBER, isBOS };
+window.SIGAP = { pakaiState: o => { S = Object.assign(blank(), o); S.identitas = Object.assign(blank().identitas, o.identitas || {}); S.verif = null; return S; }, hashState, intiState, api, cariSSH, SSH, isKonsumsi, get S() { return S; }, hitung, indSD, indByKode, sorotan, alasanPilih, istilah, ringkas, ASPEK, BULAN, ATURAN, rambuKode, unduh, num, rp, fmtPct, pct, cekAkhir, render, save, esc, tandai, SUMBER, isBOS };
 // render pertama setelah semua skrip (lanjut.js, export.js) termuat
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
+if (!MODE_PENGAWAS) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render(); }
 if (lepasAwal) { save(); setTimeout(() => toast(`${lepasAwal} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}`), 400); }
 })();

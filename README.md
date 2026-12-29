@@ -4,6 +4,9 @@ Aplikasi web untuk kepala sekolah SD: menyusun **RKJP** dan **rancangan ARKAS** 
 
 Alamat: https://korwilcamkota.github.io/sigap-pbd/
 
+- Pengajuan ke pengawas (v1.9.5): di Langkah 4 sekolah menekan **Ajukan ke pengawas**; laporan terkirim berdasarkan NPSN. Pengawas membuka `pengawas.html`, mendaftar dengan NIP dan kode masuk, menambahkan NPSN sekolah binaan, memeriksa laporan (pratinjau lengkap), mengisi penilaian lembar verifikasi dan rekomendasi, lalu menyetujui. Setelah disetujui, nama, NIP, tanda tangan pengawas, tanggal verifikasi, dan penilaian otomatis masuk ke laporan, dan tombol unduh sekolah terbuka. Bila isi laporan berubah setelah disetujui, sekolah perlu mengajukan ulang. Untuk kondisi khusus tersedia unduh tanpa verifikasi. Server memakai Google Apps Script (`server/Code.gs`, panduan pasang di `server/PASANG-SERVER.md`); alamatnya diisi di `config.js`. Bila kosong, pengajuan daring nonaktif.
+- Kegiatan wajib pengadaan buku (rambu belanja buku minimal 10%) selalu ada di RKJP dan ARKAS; jumlahnya boleh tidak diisi.
+- Langkah 1: komite, bendahara, tim penyusun, visi, misi, dan tujuan menjadi isian wajib; isian pengawas (nama, NIP, tanda tangan, tanggal verifikasi) diisi pengawas di aplikasi pengawas.
 - Berjalan sepenuhnya di peramban. File Rapor tidak dikirim ke server mana pun.
 - Rambu BOSP sesuai Permendikdasmen 8/2026: buku minimal 10%, sarpras maksimal 20%, honor maksimal 20% (negeri) / 40% (swasta).
 - Kode kegiatan sesuai Kode Referensi ARKAS 4; harga dan kode rekening sesuai SSH Kudus 2027.
@@ -26,6 +29,9 @@ Isi folder:
 | `app.js` | Langkah 1–5 dan 7, perhitungan rambu |
 | `lanjut.js` | Langkah 6 Analisis Lanjutan (opsi, SNP, SWOT, program kepala sekolah) |
 | `export.js` | Pembuatan file Word dan Excel |
+| `pengawas.html`, `pengawas.js` | Aplikasi pengawas: sekolah binaan, pemeriksaan, verifikasi, persetujuan |
+| `config.js` | Alamat server pengajuan (Google Apps Script) |
+| `server/Code.gs` | Kode server Google Apps Script |
 | `rapor-terisi.js` | Pengisian lembar RKJP dan ARKAS di file Rapor PBD asli |
 | `data.js` | Data acuan: kode ARKAS, rincian belanja baku, padanan kegiatan, padanan indikator |
 | `ssh.js` | SSH Kabupaten Kudus 2027 dari Manajemen Aplikasi RKAS (8.484 item barang/jasa dan modal, harga maksimal, kode rekening). Ganti file ini bila SSH tahun baru terbit. |
