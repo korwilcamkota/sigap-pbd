@@ -609,7 +609,7 @@ function kegEditor(k) {
       </div>${k.wajib ? '' : `<div class="row-actions"><button class="btn sm danger" data-hapuskeg="${esc(k.id)}" type="button">Hapus kegiatan</button></div>`}</div>`;
 }
 function rRKJP() {
-  if (!S.pilihan.length) { view().innerHTML = `<h1>Langkah 4 · RKJP</h1><div class="notice warn">Belum ada indikator yang dipilih. Kembali ke Langkah 3.</div>`; return; }
+  if (!S.pilihan.length) { view().innerHTML = `<h1>Langkah 4 · RKJP</h1><div class="notice warn">Belum ada indikator yang dipilih. Pilih indikator prioritas di bagian A.</div>`; return; }
   siapkanKegiatan();
   let h = `<h1>Langkah 4 · Rencana Kerja Jangka Pendek (RKJP)</h1>
   <p class="lead">Rapikan kegiatan benahi untuk setiap akar masalah. Tulis rincian pelaksanaannya, tandai apakah butuh biaya, dan pilih aspek perencanaan. Tidak semua kegiatan membutuhkan biaya.</p>`;
@@ -973,7 +973,7 @@ function simpanKerja() {
   const nama = (S.identitas.nama || 'sekolah').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, '-');
   S.diubah = S.disimpan; save(true);
   unduh(new Blob([JSON.stringify(S)], { type: 'application/json' }), `SIGAP-PBD_${nama}_${(d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date())}.json`);
-  toast('File Kerja tersimpan. Kirim file ini ke pengawas atau buka lagi nanti.');
+  toast('File Kerja tersimpan di folder Unduhan (Downloads). Untuk melanjutkan, klik Buka File Kerja lalu pilih file ini.');
 }
 async function bukaKerja(f) {
   try { const o = JSON.parse(await f.text()); if (o.app !== 'SIGAP-PBD') throw new Error('Bukan File Kerja SIGAP PBD.'); S = Object.assign(blank(), o); S.identitas = Object.assign(blank().identitas, o.identitas || {}); S.diubah = o.disimpan || null; const lp = sesuaikanSSH(); save(true); render(); toast('File Kerja dibuka: ' + (S.identitas.nama || '') + (lp ? ` · ${lp} baris ARKAS memakai item SSH lama, pilih ulang dari SSH ${(window.SIGAP_SSH || {}).versi}` : '')); }

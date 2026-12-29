@@ -2,12 +2,14 @@
 
 Aplikasi web untuk kepala sekolah SD: menyusun **RKJP** dan **rancangan ARKAS** dari file Excel unduhan **Rapor PBD (Rapor Pendidikan 2026)**.
 
-Alamat: https://korwilcamkota.github.io/sigap-pbd/
+Alamat sekolah: https://korwilcamkota.github.io/sigap-pbd/ · Alamat pengawas: https://korwilcamkota.github.io/sigap-pbd/pengawas.html
+
+Versi 2.0 (29 Desember 2026): satu alur 4 langkah, susun otomatis dari Rapor, narasi laporan otomatis tanpa AI, pengajuan dan verifikasi pengawas berdasarkan NPSN, dua unduhan (Laporan PBD Word dan Rapor Pendidikan terisi), serta panduan sekolah dan pengawas yang dapat diunduh dari aplikasi (folder `panduan`).
 
 - Pengajuan ke pengawas (v1.9.5): di Langkah 4 sekolah menekan **Ajukan ke pengawas**; laporan terkirim berdasarkan NPSN. Pengawas membuka `pengawas.html`, mendaftar dengan NIP dan kata sandi, menambahkan NPSN sekolah binaan, memeriksa laporan (pratinjau lengkap), mengisi penilaian lembar verifikasi dan rekomendasi, lalu menyetujui. Setelah disetujui, nama, NIP, tanda tangan pengawas, tanggal verifikasi, dan penilaian otomatis masuk ke laporan, dan tombol unduh sekolah terbuka. Bila isi laporan berubah setelah disetujui, sekolah perlu mengajukan ulang. Untuk kondisi khusus tersedia unduh tanpa verifikasi. Server memakai Google Apps Script (`server/Code.gs`, panduan pasang di `server/PASANG-SERVER.md`); alamatnya diisi di `config.js`. Bila kosong, pengajuan daring nonaktif.
 - Kegiatan wajib pengadaan buku (rambu belanja buku minimal 10%) selalu ada di RKJP dan ARKAS; jumlahnya boleh tidak diisi.
 - Langkah 1: komite, bendahara, tim penyusun, visi, misi, dan tujuan menjadi isian wajib; isian pengawas (nama, NIP, tanda tangan, tanggal verifikasi) diisi pengawas di aplikasi pengawas.
-- Berjalan sepenuhnya di peramban. File Rapor tidak dikirim ke server mana pun.
+- Berjalan di peramban. Isian sekolah hanya dikirim ke server Korwilcam (Google Apps Script) saat diajukan ke pengawas; file Excel Rapor asli tidak ikut dikirim.
 - Rambu BOSP sesuai Permendikdasmen 8/2026: buku minimal 10%, sarpras maksimal 20%, honor maksimal 20% (negeri) / 40% (swasta).
 - Kode kegiatan sesuai Kode Referensi ARKAS 4; harga dan kode rekening sesuai SSH Kudus 2027.
 - LKS tidak dianggarkan. Konsumsi hanya minuman/kudapan kemasan dari SSH dengan syarat ketat: pelatihan/IHT, rapat bersama komite, atau pertemuan orang tua (kebijakan Korwilcam Kota).
@@ -30,6 +32,7 @@ Isi folder:
 | `lanjut.js` | Langkah 6 Analisis Lanjutan (opsi, SNP, SWOT, program kepala sekolah) |
 | `export.js` | Pembuatan file Word dan Excel |
 | `pengawas.html`, `pengawas.js` | Aplikasi pengawas: sekolah binaan, pemeriksaan, verifikasi, persetujuan |
+| `panduan/` | Panduan sekolah dan pengawas (Word) yang dapat diunduh dari aplikasi |
 | `config.js` | Alamat server pengajuan (Google Apps Script) |
 | `server/Code.gs` | Kode server Google Apps Script |
 | `rapor-terisi.js` | Pengisian lembar RKJP dan ARKAS di file Rapor PBD asli |
@@ -39,4 +42,4 @@ Isi folder:
 
 Angka batas aturan BOSP ada di bagian `ATURAN` pada `app.js` dan bisa diubah jika juknis berganti.
 
-Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 1.9, Desember 2026.
+Korwilcam Kota, Disdikpora Kabupaten Kudus · versi 2.0, Desember 2026.
