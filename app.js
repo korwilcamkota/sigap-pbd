@@ -378,6 +378,7 @@ function rIdentitas() {
   view().innerHTML = `
   <h1>Langkah 1 · Identitas Sekolah</h1>
   <p class="lead">Isi data sekolah dan pagu BOSP. Pagu dipakai untuk menghitung rambu buku, sarpras, dan honor.</p>
+  <div class="notice">Baru pertama kali memakai SIGAP PBD? <a href="panduan/Panduan-SIGAP-PBD-untuk-Sekolah.docx" download="Panduan SIGAP PBD untuk Sekolah.docx"><b>Unduh Panduan untuk Sekolah</b></a> (Word, 1 halaman).</div>
   <div class="card"><div class="grid">
     ${field('Nama sekolah', 'identitas.nama', I.nama, { ph: 'SD Negeri ...' })}
     ${field('NPSN', 'identitas.npsn', I.npsn, { mode: 'numeric' })}

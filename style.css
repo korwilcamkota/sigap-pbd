@@ -286,3 +286,5 @@ details.lsec .lsec-isi .card{box-shadow:none;border:1px solid var(--line)}
 details.manual{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
 details.manual summary{cursor:pointer;font-size:13px;color:var(--muted)}
 .notice.ok{background:var(--ok-bg);border-color:#9fd5b4}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink,#1d2939)}
+a.btn.ghost{color:#fff}

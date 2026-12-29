@@ -21,13 +21,14 @@ function render() {
   const v = $('#pgView');
   if (!String(window.SIGAP_API || '').trim()) { $('#pgTab').innerHTML = ''; $('#pgAksi').innerHTML = ''; v.innerHTML = `<h1>Aplikasi pengawas</h1><div class="notice warn">Server pengajuan belum diaktifkan oleh admin, sehingga aplikasi pengawas belum dapat dipakai. Sekolah tetap dapat mengunduh laporan tanpa verifikasi.</div>`; return; }
   if (!sesi) { $('#pgTab').innerHTML = ''; $('#pgAksi').innerHTML = ''; v.innerHTML = masukHtml(); return; }
-  $('#pgAksi').innerHTML = `<span class="small" style="color:#dfe7f3;align-self:center">${esc(sesi.nama)}</span><button class="btn ghost" id="pgKeluar" type="button">Keluar</button>`;
+  $('#pgAksi').innerHTML = `<span class="small" style="color:#dfe7f3;align-self:center">${esc(sesi.nama)}</span><a class="btn ghost small-hide" href="panduan/Panduan-SIGAP-PBD-untuk-Pengawas.docx" download="Panduan SIGAP PBD untuk Pengawas.docx">Panduan</a><button class="btn ghost" id="pgKeluar" type="button">Keluar</button>`;
   $('#pgTab').innerHTML = [['binaan', 'Sekolah binaan'], ['profil', 'Profil dan tanda tangan']].map(([k, t], i) => `<button type="button" class="step ${tab === k || (k === 'binaan' && tab === 'periksa') ? 'on' : ''}" data-tab="${k}"><b>Menu ${i + 1}</b><span>${t}</span></button>`).join('');
   v.innerHTML = tab === 'profil' ? profilHtml() : tab === 'periksa' && periksa ? periksaHtml() : binaanHtml();
 }
 
 function masukHtml() {
   return `<h1>${daftarBaru ? 'Daftar sebagai pengawas' : 'Masuk pengawas'}</h1>
+  <div class="notice">Baru pertama kali? <a href="panduan/Panduan-SIGAP-PBD-untuk-Pengawas.docx" download="Panduan SIGAP PBD untuk Pengawas.docx"><b>Unduh Panduan untuk Pengawas</b></a> (Word, 1 halaman).</div>
   <p class="lead">${daftarBaru ? 'Daftar sekali dengan NIP. Buat kata sandi minimal 6 karakter dan simpan baik-baik; kata sandi ini dipakai setiap kali masuk.' : 'Masuk dengan NIP dan kata sandi yang dibuat saat mendaftar.'}</p>
   <div class="card" style="max-width:520px"><div class="grid" style="grid-template-columns:1fr">
     ${daftarBaru ? `<div class="field"><label for="pgNama">Nama lengkap dan gelar</label><input id="pgNama" type="text" autocomplete="name"></div>` : ''}
