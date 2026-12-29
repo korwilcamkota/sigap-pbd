@@ -9,7 +9,7 @@ const SESI = 'sigap-pengawas';
 let sesi = null; try { sesi = JSON.parse(sessionStorage.getItem(SESI) || 'null'); } catch (e) {}
 let tab = 'binaan', daftar = [], periksa = null, daftarBaru = false;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3500); };
-const tglIndo = t => { if (!t) return '–'; const d = new Date(String(t).length <= 10 ? t + 'T00:00:00' : t); return isNaN(d) ? t : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
+const tglIndo = t => { if (!t) return '–'; t = String(t).replace(/^'/, '').replace(/\s*\(.*\)\s*$/, ''); const d = new Date(t.length <= 10 ? t + 'T00:00:00' : t); return isNaN(d) ? t : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
 const rp = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
 const STATUS = { belum: ['Belum mengajukan', 'na'], diajukan: ['Menunggu persetujuan', 'Sedang'], disetujui: ['Disetujui', 'Baik'] };
 const pill = s => { const x = STATUS[s] || [s, 'na']; return `<span class="pill ${x[1]}">${esc(x[0])}</span>`; };

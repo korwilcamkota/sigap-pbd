@@ -26,8 +26,8 @@ function setup() {
 function ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')); }
 function folder_() { return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('FOLDER_ID')); }
 function sheet_(n) { return ss_().getSheetByName(n); }
-function rows_(n) { var v = sheet_(n).getDataRange().getValues(); var h = v.shift(); return v.map(function (r, i) { var o = { _row: i + 2 }; h.forEach(function (k, j) { o[k] = String(r[j] == null ? '' : r[j]); }); return o; }); }
-function now_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"); }
+function rows_(n) { var v = sheet_(n).getDataRange().getValues(); var h = v.shift(); return v.map(function (r, i) { var o = { _row: i + 2 }; h.forEach(function (k, j) { var x = r[j]; o[k] = x instanceof Date ? Utilities.formatDate(x, TZ, "yyyy-MM-dd'T'HH:mm:ss") : String(x == null ? '' : x); }); return o; }); }
+function now_() { return "'" + Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"); } // tanda ' agar disimpan sebagai teks
 function today_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
 function sha_(t) { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, t, Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join(''); }
 function npsn_(x) { x = String(x || '').trim(); if (!/^[0-9A-Za-z]{8}$/.test(x)) throw new Error('NPSN harus 8 karakter.'); return x; }
@@ -67,7 +67,7 @@ var API = {
     var npsn = npsn_(q.npsn); if (!q.data || !q.hash) throw new Error('Data laporan kosong.');
     var L = laporan_(npsn); var sh = sheet_('Laporan');
     var id = tulis_('laporan-' + npsn + '.json', q.data, L && L.fileId);
-    var row = [npsn, String(q.nama || ''), 'diajukan', now_(), q.hash, id, '', now_()];
+    var row = ["'" + npsn, String(q.nama || ''), 'diajukan', now_(), "'" + q.hash, id, '', now_()];
     if (L) sh.getRange(L._row, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
     return API.status({ npsn: npsn });
   },

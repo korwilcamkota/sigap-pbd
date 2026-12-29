@@ -793,7 +793,7 @@ function ajuanHtml() {
   h += `<div class="row-actions">${bisaAjukan ? `<button class="btn primary" id="btnAjukan" type="button">${A ? 'Ajukan ulang ke pengawas' : 'Ajukan ke pengawas'}</button>` : ''}${A ? '<button class="btn" id="btnCekStatus" type="button">Cek status</button>' : ''}</div>`;
   return h;
 }
-const tglIndo = t => { if (!t) return ''; const d = new Date(String(t).length <= 10 ? t + 'T00:00:00' : t); return isNaN(d) ? t : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
+const tglIndo = t => { if (!t) return ''; t = String(t).replace(/^'/, '').replace(/\s*\(.*\)\s*$/, ''); const d = new Date(t.length <= 10 ? t + 'T00:00:00' : t); return isNaN(d) ? t : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); };
 async function segarAjuan() { hashNow = S.rapor ? await hashState(S) : ''; const b = $('#ajuanBox'); if (b && stepR() === 3) render(); }
 function terapkanStatus(o) {
   S.ajuan = Object.assign(S.ajuan || {}, { status: o.status, tgl: o.diajukan || (S.ajuan || {}).tgl, hash: o.hash || (S.ajuan || {}).hash, pengawas: o.pengawas || '' });
