@@ -20,6 +20,10 @@ const tglX = s => tgl(s);
 const safeName = s => String(s || 'Sekolah').replace(/[^A-Za-z0-9 _-]/g, '').trim().replace(/\s+/g, ' ');
 const RAMBU_T = { B: 'Buku', P: 'Sarpras', H: 'Honor' };
 const rpn = n => Math.round(n || 0).toLocaleString('id-ID');
+const ubah = x => x && x.delta != null && x.delta !== 0 ? `, ${x.delta > 0 ? 'naik' : 'turun'} ${String(Math.round(Math.abs(x.delta) * 100) / 100).replace('.', ',')} poin dibanding tahun sebelumnya` : '';
+const kodeDari = t => (String(t || '').match(/^([A-E](?:\.\d+)+)/) || [])[1];
+const tanpaKode = t => String(t || '').replace(/^[A-E](?:\.\d+)+\s*/, '');
+const lc = t => /^Rapor Pendidikan/.test(t) ? t : String(t || '').replace(/(^|[\s(/-])([A-Z])([a-z])/g, (m, a, b, c) => a + b.toLowerCase() + c).replace(/\bindonesia\b/g, 'Indonesia').replace(/\bkudus\b/g, 'Kudus');
 const low1 = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 const daftar = a => a.length <= 1 ? (a[0] || '') : a.length === 2 ? a.join(' dan ') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1];
 const pendekK = t => t.length > 160 ? t.slice(0, 160).replace(/\s+\S*$/, '') + '…' : t;
@@ -192,6 +196,15 @@ function model(S, lampiranSaja) {
     h1('BAB 4 IDENTIFIKASI MASALAH DAN AKAR MASALAH');
     p(`Identifikasi masalah dilakukan dengan membaca Rekomendasi Prioritas Rapor Pendidikan, indikator berkategori Kurang atau menurun tajam, serta refleksi warga sekolah. Akar masalah ditelusuri hingga indikator turunan yang menjadi penyebab langsung.`, { just: true });
     tbl(['No', 'Indikator masalah', 'Akar masalah', 'Refleksi dan bukti sekolah'], S.pilihan.map((q, i) => { const x = ind(q.kode); return [i + 1, `${q.kode} ${x.nama || ''}\n${x.kategori || ''} ${x.skorT || ''}${x.delta ? '\n' + x.perubahan : ''}`, bul(q.akar.map(a => a.label)), g.istilah(q.refleksi) || '–']; }), [600, 2500, 3500, W_P - 6600], { size: 18 });
+    h2('Uraian masalah dan akar masalah');
+    S.pilihan.forEach(q => {
+      const x = ind(q.kode); const ak = q.akar.map(a => ({ a, y: ind(kodeDari(a.label)) || {} }));
+      const ada = ak.filter(o => o.y.skor != null); const lemah = ada.length > 1 ? ada.reduce((m, o) => +o.y.skor < +m.y.skor ? o : m, ada[0]) : null;
+      p([{ text: `${q.kode} ${x.nama || ''}. `, bold: true }, { text: `Capaian indikator ini berada pada kategori ${lc(x.kategori || 'belum tersedia')}${x.skorT ? ` dengan skor ${x.skorT}` : ''}${ubah(x)}. ` +
+        (ak.length ? `Penelusuran pada indikator turunan menunjukkan bahwa capaian tersebut berkaitan dengan ${daftar(ak.map(o => `${lc(tanpaKode(o.a.label))}${o.y.skorT ? ` (${o.y.kategori ? lc(o.y.kategori) + ', ' : ''}skor ${o.y.skorT})` : ''}`))}. ` : '') +
+        (lemah ? `Akar masalah dengan capaian terendah adalah ${lc(tanpaKode(lemah.a.label))}, sehingga menjadi sasaran utama kegiatan benahi. ` : '') +
+        (x.kategori === 'Kurang' ? 'Kondisi ini perlu segera ditangani karena berpengaruh langsung pada mutu layanan dan hasil belajar murid.' : x.delta != null && x.delta < 0 ? 'Penurunan ini menjadi tanda awal yang perlu dihentikan sebelum kategori capaian ikut turun.' : 'Perbaikan diarahkan agar capaian naik ke kategori berikutnya.') }], { just: true });
+    });
 
     /* BAB 5 */
     h1('BAB 5 PRIORITAS DAN ANALISIS SWOT');
@@ -205,6 +218,8 @@ function model(S, lampiranSaja) {
       tbl(['Kekuatan (Strengths)', 'Kelemahan (Weaknesses)'], [[bul(sS), bul(sW)]], [W_P / 2, W_P / 2], { size: 18 });
       add({ t: 'gap' });
       tbl(['Peluang (Opportunities)', 'Ancaman (Threats)'], [[bul(sO), bul(sT)]], [W_P / 2, W_P / 2], { size: 18 });
+      const pot = a => a.slice(0, 2).map(t => lc(tanpaKode(String(t).replace(/\s*\(.*\)\s*$/, ''))));
+      p(`Matriks tersebut menunjukkan bahwa kekuatan sekolah terutama terletak pada ${daftar(pot(sS)) || 'capaian yang stabil'}, sedangkan kelemahan yang paling menentukan adalah ${daftar(pot(sW)) || 'indikator prioritas yang belum optimal'}. ${sO.length ? `Peluang yang dapat dimanfaatkan antara lain ${daftar(pot(sO))}` : 'Peluang dari lingkungan sekolah perlu digali lebih lanjut'}${sT.length ? `, sementara ancaman yang perlu diantisipasi adalah ${daftar(pot(sT))}.` : '.'} Karena prioritas perbaikan berangkat dari kelemahan, strategi WO (memanfaatkan peluang untuk menutup kelemahan) menjadi arah utama, didukung strategi SO untuk mempertahankan capaian yang sudah baik.`, { just: true, before: 120 });
       h2('5.3 Strategi');
       const st = lj.strategi();
       tbl(['Strategi', 'Uraian'], [['SO (kekuatan–peluang)', bul(st.SO)], ['WO (kelemahan–peluang)', bul(st.WO)], ['ST (kekuatan–ancaman)', bul(st.ST)], ['WT (kelemahan–ancaman)', bul(st.WT)]], [2300, W_P - 2300], { size: 18 });
@@ -217,6 +232,11 @@ function model(S, lampiranSaja) {
 
     h2('Keterkaitan akar masalah dengan kegiatan benahi');
     tbl(['Prioritas', 'Akar masalah', 'Kegiatan benahi', 'Catatan kesesuaian'], analisis(S, c).kaitan, [1700, 2500, 3200, W_P - 7400], { size: 18 });
+    const perP = S.pilihan.map(q => { const kg = S.kegiatan.filter(k => k.pilihanId === q.id); return { q, b: S.arkas.filter(a => kg.some(k => k.id === a.kegiatanId)).reduce((t, a) => t + g.num(a.jumlah) * g.num(a.harga), 0) }; }).filter(o => o.b);
+    if (c.semua && perP.length) {
+      const asp = [1, 2, 3].filter(n => c.perAspek[n]).map(n => `${lc(String(g.ASPEK[n]).replace(/^\d+\.\s*/, ''))} ${g.fmtPct(g.pct(c.perAspek[n], c.total))}`);
+      p(`Anggaran kegiatan benahi sebesar Rp${rpn(c.semua)} terbagi untuk ${daftar(perP.map(o => `${o.q.kode} Rp${rpn(o.b)} (${g.fmtPct(g.pct(o.b, c.semua))})`))}.${c.total ? ` Bagian yang bersumber dari BOS Reguler${pg ? ` (${g.fmtPct(g.pct(c.total, pg))} dari pagu)` : ''} terbagi menurut aspek perencanaan: ${daftar(asp)}; ${g.fmtPct(g.pct(c.sem1, c.total))} dibelanjakan pada semester 1 dan ${g.fmtPct(g.pct(c.sem2, c.total))} pada semester 2.` : ''}`, { just: true, before: 120 });
+    }
 
   }
 
