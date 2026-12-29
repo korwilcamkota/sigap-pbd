@@ -232,9 +232,9 @@ function render() {
   v.innerHTML = h0 + badan(full, false);
 }
 /* isi bagian Analisis Lanjutan; embed = disisipkan di halaman Lengkapi (alur ringkas) */
-function badan(full, embed) {
+function badan(full, embed, lain) {
   const g = G(); const S = g.S; const L = ensure(); let h = '';
-  h += `<div class="card sec"><h2>${full ? 'A' : '1'}. Profil sekolah</h2>
+  if (!lain) h += `<div class="card sec"><h2>${full ? 'A' : '1'}. Profil sekolah</h2>
     <div class="q">Lingkungan sekolah <span class="small">(pilih 1–2)</span></div>${chips('lanjut.profil.lingk', strOpts(OPSI.lingk), L.profil.lingk)}${lainInput('lingk')}
     <div class="q">Pekerjaan orang tua yang dominan</div>${chips('lanjut.profil.ortu', strOpts(OPSI.ortu), L.profil.ortu, { radio: true })}${lainInput('ortu', 'Lainnya (isi sendiri)')}
     <div class="q">Keunggulan/program unggulan</div>${chips('lanjut.profil.unggul', strOpts(OPSI.unggul), L.profil.unggul)}${lainInput('unggul')}
@@ -258,8 +258,8 @@ function badan(full, embed) {
     ${full ? '' : `<p class="small">Kekuatan (${L.swot.S.length}) dan kelemahan (${L.swot.W.length}) sudah dipilih otomatis dari data Rapor. Pilih <b>peluang</b> dan <b>ancaman</b> yang dihadapi sekolah.</p>`}
     <div class="swot">${full ? `<div><div class="q">Kekuatan (S) dari data Rapor</div>${chips('lanjut.swot.S', kodeOpts(a.S), L.swot.S)}<div class="q">Kekuatan lain</div>${chips('lanjut.swot.S', strOpts(OPSI.swotS), L.swot.S)}${lainInput('swotS')}</div>
     <div><div class="q">Kelemahan (W) dari data Rapor</div>${chips('lanjut.swot.W', kodeOpts(a.W), L.swot.W)}<div class="q">Kelemahan lain</div>${chips('lanjut.swot.W', strOpts(OPSI.swotW), L.swot.W)}${lainInput('swotW')}</div>` : ''}
-    <div><div class="q">Peluang (O)</div>${chips('lanjut.swot.O', strOpts(OPSI.swotO), L.swot.O)}${lainInput('swotO')}</div>
-    <div><div class="q">Ancaman (T)</div>${chips('lanjut.swot.T', strOpts(OPSI.swotT), L.swot.T)}${lainInput('swotT')}</div></div>
+    ${lain ? `<div class="small" style="grid-column:1/-1">Peluang dan ancaman diisi di bagian B.</div>` : `<div><div class="q">Peluang (O)</div>${chips('lanjut.swot.O', strOpts(OPSI.swotO), L.swot.O)}${lainInput('swotO')}</div>
+    <div><div class="q">Ancaman (T)</div>${chips('lanjut.swot.T', strOpts(OPSI.swotT), L.swot.T)}${lainInput('swotT')}</div>`}</div>
     ${full ? '' : '<!--'}<div class="q">Strategi yang tersusun otomatis</div>${(() => { const st = strategi(); return ['SO', 'WO', 'ST', 'WT'].map(k => `<div class="small"><b>${k}:</b> ${st[k].length ? st[k].map(esc).join(' ') : '<i>pilih butir S/W/O/T terlebih dahulu</i>'}</div>`).join(''); })()}${full ? '' : '-->'}</div>`;
 
   if (full) {
@@ -291,7 +291,7 @@ function badan(full, embed) {
       <li>Program kerja kepala sekolah: ${L.kepsek.prog.map(i => esc(OPSI.kepsek[i].n)).join(', ') || '–'}.</li>
       <li>Program 7 KAIH: ${L.kaih.prog.map(i => esc(OPSI.kaih[i].n)).join(', ') || '–'}.</li>
       <li>Saran: ${L.saran.map(esc).join(', ') || '–'}.</li></ul>
-      ${embed ? '<button class="btn sm" type="button" data-mode="rinci" data-ke="5">Lihat atau ubah semua bagian (mode rinci)</button>' : '<button class="btn sm" type="button" data-lanjutmode="semua">Lihat atau ubah semua bagian</button>'}</div>`;
+      ${embed ? '<button class="btn sm" type="button" data-buka="lain">Lihat atau ubah bagian lainnya</button>' : '<button class="btn sm" type="button" data-lanjutmode="semua">Lihat atau ubah semua bagian</button>'}</div>`;
   }
   return h;
 }
@@ -315,5 +315,5 @@ document.addEventListener('click', e => {
   const g = G(); ensure().tampil = b.dataset.lanjutmode; g.render(); window.scrollTo(0, 0);
 });
 
-window.SIGAP_LANJUT = { OPSI, ensure, render, htmlRingkas: () => badan(false, true), snpRingkas, swotTeks, strategi, rekRows, kepsekRows, kaihRows, saranTeks, lainList };
+window.SIGAP_LANJUT = { OPSI, ensure, render, htmlRingkas: () => badan(false, true), htmlLain: () => badan(true, true, true).replace(/<h2>([A-H]\.\s*)?([\s\S]*?)<\/h2>/g, '<h3>$2</h3>'), snpRingkas, swotTeks, strategi, rekRows, kepsekRows, kaihRows, saranTeks, lainList };
 })();

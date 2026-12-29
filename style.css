@@ -267,3 +267,14 @@ label.btn{cursor:pointer}
 .cekssh-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .cekssh-chips .btn{font-size:12px;text-align:left;color:var(--ink);max-width:100%;white-space:normal}
 em.hemat{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ok);background:var(--ok-bg);border-radius:4px;padding:0 4px;margin-left:3px;white-space:nowrap}
+.lompat{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}
+.lsec-judul{margin:22px 0 10px;font-size:1.05rem}
+details.lsec{padding:0}
+details.lsec>summary{cursor:pointer;list-style:none;padding:14px 16px 12px 40px;position:relative}
+details.lsec>summary::-webkit-details-marker{display:none}
+details.lsec>summary::before{content:"▸";position:absolute;left:16px;top:14px;font-size:1.05rem;color:var(--navy-2,#2c4a7a)}
+details.lsec[open]>summary::before{content:"▾"}
+details.lsec>summary h2{display:block;margin:0 0 2px;font-size:1.05rem}
+details.lsec .lsec-isi{padding:0 16px 14px}
+details.lsec .lsec-isi .card{box-shadow:none;border:1px solid var(--line)}
+[id^="lsec-"]{scroll-margin-top:200px}
