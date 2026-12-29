@@ -283,7 +283,7 @@ function badan(full, embed, lain) {
   }
 
   if (full) h += `<div class="card sec"><h2>G. Penekanan saran</h2>${chips('lanjut.saran', strOpts(OPSI.saran), L.saran)}${lainInput('saran', 'Saran lain (isi sendiri; pisahkan dengan titik koma)')}</div>`;
-  else {
+  else if (!embed) {
     const sn = snpRingkas(); const nPerbaikan = sn.filter(x => x.status === 'Perlu perbaikan').length;
     h += `<div class="card sec auto"><h2>Sudah terisi otomatis</h2><ul class="small">
       <li>Pemetaan 8 SNP: ${nPerbaikan} standar perlu perbaikan, kondisi dianggap sesuai data Rapor.</li>

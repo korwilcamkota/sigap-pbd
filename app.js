@@ -498,24 +498,27 @@ function tangkap(fn) { // ambil isi halaman rinci tanpa judul dan pengantar, unt
   const v = view(); fn();
   return v.innerHTML.replace(/<h2>([A-H]\.\s*)?([\s\S]*?)<\/h2>/g, '<h3>$2</h3>').replace(/<h1>[\s\S]*?<\/h1>/, '').replace(/<div class="notice">Ingin cepat\?[\s\S]*?<\/div>/, '').replace(/<p class="lead">[\s\S]*?<\/p>/, '');
 }
-const BUKA = [['prio', 'C. Indikator prioritas dan akar masalah', 'Mengganti atau menambah indikator, mencentang akar masalah, dan menulis refleksi sekolah.'],
-  ['keg', 'D. Kegiatan benahi (RKJP)', 'Mengubah nama kegiatan, penjelasan implementasi, biaya, aspek, penanggung jawab, dan waktu.'],
-  ['lain', 'E. Analisis lanjutan lainnya', 'Pemetaan 8 SNP, kekuatan dan kelemahan SWOT, target dan alat ukur, program kepala sekolah, 7 KAIH, dan saran.']];
+const BUKA = { prio: ['A. Indikator prioritas dan akar masalah', 'Mengganti atau menambah indikator, mencentang akar masalah, dan menulis refleksi sekolah.'],
+  keg: ['B. Kegiatan benahi (RKJP)', 'Mengubah nama kegiatan, penjelasan implementasi, biaya, aspek, penanggung jawab, dan waktu.'],
+  lain: ['E. Analisis lanjutan lainnya', 'Pemetaan 8 SNP, kekuatan dan kelemahan SWOT, target dan alat ukur, program kepala sekolah, 7 KAIH, dan saran.'] };
+const TAG_OTO = '<span class="tag oto">Sudah otomatis, buka bila perlu</span>', TAG_WAJIB = '<span class="tag wajib">Wajib diisi</span>';
 function rLengkapi() {
   let h = `<h1>Langkah 3 · Lengkapi Data</h1>`;
   if (!S.rapor) { view().innerHTML = h + `<div class="notice warn">Unggah file Rapor terlebih dahulu di Langkah 2.</div>`; return; }
   if (!S.autoInfo && !S.arkas.length) { susunOtomatis(); }
   const B = S.buka || (S.buka = {});
   const isi = { prio: () => tangkap(rIdentifikasi), keg: () => tangkap(rRKJP), lain: () => window.SIGAP_LANJUT.htmlLain() };
-  const det = BUKA.map(([k, t, sub]) => `<details class="card lsec" id="lsec-${k}" data-buka-sec="${k}" ${B[k] ? 'open' : ''}><summary><h2>${t}</h2><span class="small">${sub}</span></summary><div class="lsec-isi">${B[k] ? isi[k]() : ''}</div></details>`).join('');
-  h += `<p class="lead">Bagian <b>A</b> dan <b>B</b> wajib diisi sekolah. Bagian <b>C–E</b> sudah disusun otomatis dari data Rapor; buka hanya bila ingin mengubahnya.</p>
-  <nav class="lompat" aria-label="Lompat ke bagian"><span class="small">Lompat ke:</span> <button class="btn sm" type="button" data-lompat="lsec-a">A. Belanja</button><button class="btn sm" type="button" data-lompat="lsec-b">B. Kondisi sekolah</button>${BUKA.map(([k, t]) => `<button class="btn sm" type="button" data-lompat="lsec-${k}">${t.replace(/ \(.*\)$/, '').replace(/ dan akar masalah| lainnya/, '')}</button>`).join('')}</nav>
+  const det = k => `<details class="card lsec" id="lsec-${k}" data-buka-sec="${k}" ${B[k] ? 'open' : ''}><summary><h2>${BUKA[k][0]} ${TAG_OTO}</h2><span class="small">${BUKA[k][1]}</span></summary><div class="lsec-isi">${B[k] ? isi[k]() : ''}</div></details>`;
+  const lp = (id, t) => `<button class="btn sm" type="button" data-lompat="${id}">${t}</button>`;
+  h += `<p class="lead">Urutan bagian mengikuti alur PBD: <b>prioritas → kegiatan → anggaran → kondisi sekolah → analisis</b>. Bagian bertanda <b>Wajib diisi</b> (C dan D) perlu dilengkapi sekolah; bagian lain sudah disusun otomatis dari data Rapor dan cukup dibuka bila ingin mengubahnya.</p>
+  <nav class="lompat" aria-label="Lompat ke bagian"><span class="small">Lompat ke:</span> ${lp('lsec-prio', 'A. Prioritas')}${lp('lsec-keg', 'B. Kegiatan')}${lp('lsec-a', 'C. Belanja ARKAS')}${lp('lsec-b', 'D. Kondisi sekolah')}${lp('lsec-lain', 'E. Analisis lanjutan')}</nav>
   <div class="layout5"><div>
-  <div class="card" id="lsec-a"><h2>A. Rincian belanja (ARKAS)</h2><p class="small">Isi <b>jumlah</b> dan <b>bulan</b> setiap baris. Untuk honor narasumber, klik asal narasumbernya. Baris bertanda <b>Cek SSH</b> perlu dipilihkan item dari SSH ${esc((window.SIGAP_SSH || {}).versi || '')}. Kode ARKAS dapat diganti atau ditambah di setiap kegiatan.</p>`;
+  ${det('prio')}${det('keg')}
+  <div class="card" id="lsec-a"><h2>C. Rincian belanja (ARKAS) ${TAG_WAJIB}</h2><p class="small">Isi <b>jumlah</b> dan <b>bulan</b> setiap baris. Untuk honor narasumber, klik asal narasumbernya. Baris bertanda <b>Cek SSH</b> perlu dipilihkan item dari SSH ${esc((window.SIGAP_SSH || {}).versi || '')}. Kode ARKAS dapat diganti atau ditambah di setiap kegiatan.</p>`;
   const keg = S.kegiatan.filter(k => k.biaya);
   h += keg.length ? arkasKegHtml(keg, 'lkeg') : `<div class="notice">Tidak ada kegiatan yang membutuhkan biaya.</div>`;
-  h += `</div><div id="lsec-b"><div class="card"><h2>B. Kondisi sekolah</h2><p class="small">Klik pilihan yang sesuai. Bagian lain analisis sudah terisi otomatis.</p></div>${window.SIGAP_LANJUT.htmlRingkas()}</div>
-  <h2 class="lsec-judul">Sesuaikan usulan otomatis (opsional)</h2>${det}`;
+  h += `</div><div id="lsec-b"><div class="card"><h2>D. Kondisi sekolah ${TAG_WAJIB}</h2><p class="small">Klik pilihan yang sesuai dengan kondisi sekolah: profil sekolah serta peluang dan ancaman.</p></div>${window.SIGAP_LANJUT.htmlRingkas().replace(/<h2>\d+\.\s*([\s\S]*?)<\/h2>/g, '<h3>$1</h3>')}</div>
+  ${det('lain')}`;
   h += `</div><aside class="side"><div class="card rambu" id="rambu">${rambuHtml()}</div></aside></div>`;
   view().innerHTML = h;
 }
