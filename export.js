@@ -406,7 +406,7 @@ async function laporan(S, lampiranSaja) {
   const C = AlignmentType.CENTER;
   const cp = (t, o = {}) => new Paragraph({ alignment: C, children: [run(t, o)], spacing: { before: o.before || 0, after: o.after || 0 } });
   const img = async (u, h, maxW) => { const s = await imgSize(u); const w = Math.min(maxW, Math.round(s.w / s.h * h)); return new ImageRun({ data: dataURLtoBytes(u), type: /png/.test(u.slice(0, 30)) ? 'png' : 'jpg', transformation: { width: w, height: Math.round(w / (s.w / s.h)) } }); };
-  const sig = async u => u === 'SETUJU' ? [...(I.qrPng ? [new Paragraph({ alignment: C, spacing: { before: 80, after: 0 }, children: [await img(I.qrPng, 80, 80)] })] : []), new Paragraph({ alignment: C, spacing: { before: 40, after: 0 }, children: [run('✓ Disetujui secara elektronik', { italics: true, size: 18 })] }), new Paragraph({ alignment: C, spacing: { before: 0, after: 0 }, children: [run('melalui aplikasi SIGAP PBD', { italics: true, size: 18 })] }), new Paragraph({ alignment: C, spacing: { before: 0, after: 120 }, children: [run('Kode dokumen: ' + (I.kodeDok || ''), { size: 18 })] })] : u ? [new Paragraph({ alignment: C, children: [await img(u, 70, 200)] })] : [new Paragraph({ children: [], spacing: { before: 1000 } })];
+  const sig = async u => u === 'SETUJU' ? [...(I.qrPng ? [new Paragraph({ alignment: C, spacing: { before: 80, after: 0 }, children: [await img(I.qrPng, 68, 68)] })] : []), new Paragraph({ alignment: C, spacing: { before: 20, after: 0, line: 200 }, children: [new TextRun({ text: '✓ Disetujui elektronik (SIGAP PBD)', font: F, size: 16, italics: true })] }), new Paragraph({ alignment: C, spacing: { before: 0, after: 100, line: 200 }, children: [new TextRun({ text: 'Kode: ' + (I.kodeDok || ''), font: F, size: 16 })] })] : u ? [new Paragraph({ alignment: C, children: [await img(u, 70, 200)] })] : [new Paragraph({ children: [], spacing: { before: 1000 } })];
   const noB = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }; const nb = { top: noB, bottom: noB, left: noB, right: noB };
   const sc = (lines, im, w) => new TableCell({ borders: nb, width: { size: w, type: WidthType.DXA }, children: [...lines.slice(0, 2).map(t => new Paragraph({ alignment: C, children: [run(t)], spacing: { after: 0 } })), ...im, ...lines.slice(2).map((t, i) => new Paragraph({ alignment: C, children: [run(t, { bold: i === 0, underline: i === 0 })], spacing: { after: 0 } }))] });
   const tempatTgl = `${I.tempat || 'Kudus'}, ${tgl(I.tanggal)}`;
@@ -492,7 +492,7 @@ function pratinjau(S, lampiranSaja) {
   const heads = []; md.secs.forEach(s => s.b.forEach(b => { if (b.t === 'h1' || b.t === 'h2' || b.t === 'hc') heads.push(b); }));
   const toc = []; let hid = 0;
   const tempatTgl = `${e(I.tempat || 'Kudus')}, ${e(tgl(I.tanggal))}`;
-  const ttd = (u) => u === 'SETUJU' ? `<div style="margin:8px 0;font-size:.9em">${I.qrSvg ? `<div style="width:84px;margin:0 auto">${I.qrSvg}</div>` : ''}<i>✓ Disetujui secara elektronik<br>melalui aplikasi SIGAP PBD</i><br>Kode dokumen: ${e(I.kodeDok || '')}</div>` : u ? `<img src="${u}" alt="">` : '<div class="sp"></div>';
+  const ttd = (u) => u === 'SETUJU' ? `<div style="margin:8px 0;font-size:.72em;line-height:1.3">${I.qrSvg ? `<div style="width:70px;margin:0 auto">${I.qrSvg}</div>` : ''}<i>✓ Disetujui elektronik (SIGAP PBD)</i><br>Kode: ${e(I.kodeDok || '')}</div>` : u ? `<img src="${u}" alt="">` : '<div class="sp"></div>';
   const blk = b => {
     switch (b.t) {
       case 'cover': { const th = (I.tanggal ? new Date(I.tanggal + 'T00:00:00') : new Date()).getFullYear();
