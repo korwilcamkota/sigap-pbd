@@ -150,6 +150,7 @@ function cellText(c) {
 function parseDelta(s) { s = String(s || ''); const m = s.match(/(Naik|Turun)\s*([\d.,]+)/i); if (!m) return /tidak berubah/i.test(s) ? 0 : null; const n = num(m[2]); return /turun/i.test(m[1]) ? -n : n; }
 function kategoriDari(c) { c = String(c || '').trim(); if (/^Baik/i.test(c)) return 'Baik'; if (/^Sedang/i.test(c)) return 'Sedang'; if (/^Kurang/i.test(c)) return 'Kurang'; if (/tidak tersedia/i.test(c)) return 'Tidak tersedia'; return ''; }
 async function bacaRapor(file) {
+  await window.muatLib();
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(await file.arrayBuffer());
   const find = re => wb.worksheets.find(w => re.test(w.name));
@@ -757,9 +758,13 @@ function rLaporan() {
 }
 /* ---------- pengajuan ke pengawas ---------- */
 const API_URL = () => String(window.SIGAP_API || '').trim();
+let sibukN = 0;
 async function api(aksi, q) {
-  const r = await fetch(API_URL(), { method: 'POST', body: JSON.stringify(Object.assign({ aksi }, q)) });
-  const o = await r.json(); if (!o.ok) throw new Error(o.pesan || 'Server menolak permintaan.'); return o;
+  sibukN++; document.body.classList.add('sibuk');
+  try {
+    const r = await fetch(API_URL(), { method: 'POST', body: JSON.stringify(Object.assign({ aksi }, q)) });
+    const o = await r.json(); if (!o.ok) throw new Error(o.pesan || 'Server menolak permintaan.'); return o;
+  } finally { if (--sibukN <= 0) { sibukN = 0; document.body.classList.remove('sibuk'); } }
 }
 const stabil = v => Array.isArray(v) ? '[' + v.map(stabil).join(',') + ']' : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stabil(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v);
 function intiState(src) { // isi laporan yang dikirim/di-hash (tanpa data tampilan, verifikasi, dan berkas Rapor asli)

@@ -55,7 +55,7 @@ async function muatDaftar() { try { daftar = (await api('pSekolah', {})).sekolah
 const SD_KOTA = Object.fromEntries(Object.entries(window.SD_KOTA || {}).map(([k, v]) => [k, v[0]]));
 const namaSD = (n, x) => SD_KOTA[n] || (x && x.nama) || '';
 function binaanHtml() {
-  const urut = [...daftar].sort((a, b) => (b.status === 'diajukan') - (a.status === 'diajukan') || a.npsn.localeCompare(b.npsn));
+  const urut = [...daftar].sort((a, b) => { const x = namaSD(a.npsn, a), y = namaSD(b.npsn, b); return (!x - !y) || (x || a.npsn).localeCompare(y || b.npsn, 'id', { numeric: true, sensitivity: 'base' }); });
   const n = s => daftar.filter(x => x.status === s).length;
   return `<h1>Sekolah binaan</h1>
   <p class="lead">Masukkan NPSN sekolah binaan. Laporan yang diajukan sekolah dengan NPSN tersebut akan muncul di sini untuk diperiksa dan disetujui.</p>

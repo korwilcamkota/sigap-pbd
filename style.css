@@ -290,3 +290,6 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
 a.btn.ghost{color:#fff}
 .chk li.i::before{content:"• ";color:var(--muted,#667085)}
 .chk li.i{color:var(--muted,#667085)}
+body.sibuk{cursor:progress}
+body.sibuk::before{content:"";position:fixed;top:0;left:0;height:3px;width:40%;background:var(--accent,#2563eb);z-index:9999;animation:sibuk 1.1s linear infinite}
+@keyframes sibuk{from{transform:translateX(-100%)}to{transform:translateX(250vw)}}

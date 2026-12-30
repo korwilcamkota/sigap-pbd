@@ -8,6 +8,7 @@ const X = v => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u0
 const tgl = s => { try { const d = s ? new Date(s + 'T00:00:00') : new Date(); return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return s || ''; } };
 
 async function raporTerisi(S, berkasBaru) {
+  await window.muatLib();
   const g = G(); const R = S.rapor; const I = S.identitas;
   if (!R) throw new Error('Unggah Rapor terlebih dahulu.');
   const data = berkasBaru || (R.berkas ? unb64(R.berkas) : null);

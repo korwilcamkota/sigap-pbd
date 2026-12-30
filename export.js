@@ -374,6 +374,7 @@ function model(S, lampiranSaja) {
 
 /* ================= RENDER WORD ================= */
 async function laporan(S, lampiranSaja) {
+  await window.muatLib();
   const X = window.docx; const md = model(S, lampiranSaja); const { I, nama } = md; const R = S.rapor;
   const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType, BorderStyle, PageOrientation, Footer, PageNumber, NumberFormat, HeadingLevel, ImageRun, LevelFormat, VerticalAlign, Bookmark, PageReference, TabStopType, LeaderType } = X;
   const heads = []; md.secs.forEach(s => s.b.forEach(b => { if (b.t === 'h1' || b.t === 'h2' || b.t === 'hc') { b.bm = 'bab' + heads.length; heads.push(b); } }));
@@ -510,6 +511,7 @@ function pratinjau(S, lampiranSaja) {
 }
 
 async function excel(S) {
+  await window.muatLib();
   const g = G(); const I = S.identitas; const R = S.rapor; if (!R) throw new Error('Unggah Rapor terlebih dahulu.');
   const nama = I.nama || R.nama; const c = g.hitung();
   const wb = new ExcelJS.Workbook(); wb.creator = 'SIGAP PBD';
