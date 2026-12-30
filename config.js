@@ -12,4 +12,4 @@ window.muatLib = (function () {
     return janji;
   };
 })();
-window.addEventListener('load', () => setTimeout(() => window.muatLib().catch(() => {}), 800));
+if (!window.SIGAP_RINGAN) window.addEventListener('load', () => setTimeout(() => window.muatLib().catch(() => {}), 800));
