@@ -373,6 +373,7 @@ function field(label, path, val, opt = {}) {
   return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="${opt.type || 'text'}" data-p="${path}" value="${esc(val)}" ${opt.ph ? `placeholder="${esc(opt.ph)}"` : ''} ${opt.mode ? `inputmode="${opt.mode}"` : ''}>${opt.hint ? `<div class="hint">${opt.hint}</div>` : ''}</div>`;
 }
 
+const pembinaTeks = n => { const r = (window.SD_KOTA || {})[String(n || '').trim()]; if (!r || !r[2]) return ''; const nip = (window.NIP_PENGAWAS || {})[r[2]]; return r[2] + (nip ? ', NIP ' + nip : '') + (r[3] ? ' · Gugus ' + r[3] : ''); };
 function rIdentitas() {
   const I = S.identitas;
   view().innerHTML = `
@@ -380,8 +381,9 @@ function rIdentitas() {
   <p class="lead">Isi data sekolah dan pagu BOSP. Pagu dipakai untuk menghitung rambu buku, sarpras, dan honor.</p>
   <div class="notice">Baru pertama kali memakai SIGAP PBD? <a href="panduan/Panduan-SIGAP-PBD-untuk-Sekolah.docx" download="Panduan SIGAP PBD untuk Sekolah.docx"><b>Unduh Panduan untuk Sekolah</b></a> (Word, 1 halaman).</div>
   <div class="card"><div class="grid">
-    ${field('NPSN', 'identitas.npsn', I.npsn, { mode: 'numeric', hint: 'Isi lebih dulu. Nama dan status sekolah terisi otomatis sesuai Dapodik.' })}
+    ${field('NPSN', 'identitas.npsn', I.npsn, { mode: 'numeric', hint: 'Isi lebih dulu. Nama, status, dan pengawas pembina terisi otomatis sesuai Dapodik.' })}
     ${field('Nama sekolah', 'identitas.nama', I.nama, { ph: 'Terisi otomatis dari NPSN', hint: (window.SD_KOTA || {})[I.npsn] ? 'Nama resmi Dapodik' : '' })}
+    <div class="field"><label for="f_pembina">Pengawas pembina</label><input id="f_pembina" type="text" readonly tabindex="-1" value="${esc(pembinaTeks(I.npsn))}" placeholder="Terisi otomatis dari NPSN"><div class="hint">Sesuai pembagian sekolah binaan Korwil Kecamatan Kota 2027.</div></div>
     ${field('Status sekolah', 'identitas.status', I.status, { select: [['negeri', 'Negeri (honor maks. 20%)'], ['swasta', 'Swasta (honor maks. 40%)']] })}
     ${field('Tahun anggaran ARKAS', 'identitas.tahun', I.tahun, { mode: 'numeric' })}
     ${field('Jumlah murid', 'identitas.murid', I.murid, { mode: 'numeric' })}
@@ -398,7 +400,7 @@ function rIdentitas() {
   </div>
   <div class="grid" style="margin-top:12px">
     <div class="field"><label>Scan tanda tangan kepala sekolah (opsional)</label><input type="file" accept="image/png,image/jpeg" data-ttd="ttdKepsek">${I.ttdKepsek ? `<img class="sigimg" src="${I.ttdKepsek}" alt="Tanda tangan kepala sekolah"><button class="btn sm danger" data-hapusttd="ttdKepsek" type="button">Hapus</button>` : ''}</div>
-  </div><p class="small">Gunakan gambar PNG/JPG berlatar putih atau transparan. Nama, NIP, tanda tangan pengawas, dan tanggal verifikasi diisi oleh pengawas di aplikasi pengawas setelah laporan diajukan (Langkah 4).</p></div>
+  </div><p class="small">Gunakan gambar PNG/JPG berlatar putih atau transparan. Nama dan NIP pengawas terisi otomatis dari NPSN. Pengawas cukup menyetujui laporan di aplikasi pengawas (tanpa scan tanda tangan) setelah laporan diajukan di Langkah 4.</p></div>
   <div class="card"><h3>Komite, bendahara, dan tim penyusun</h3>
   <div class="grid">
     ${field('Nama ketua komite sekolah', 'identitas.komite', I.komite || '')}
@@ -752,7 +754,7 @@ function rLaporan() {
     <button class="btn primary" id="dlLaporan" type="button" ${siapUnduh() ? '' : 'aria-disabled="true"'}>1. Laporan PBD (Word, A4)<small style="color:#dfe7f3">Lengkap: analisis, RKJP, ARKAS, evaluasi, tindak lanjut, dan pengesahan pengawas</small></button>
     ${S.rapor && S.rapor.berkas ? `<button class="btn" id="dlRapor" type="button" ${siapUnduh() ? '' : 'aria-disabled="true"'}>2. Rapor Pendidikan terisi (Excel)<small>File Rapor asli dengan lembar RKJP dan ARKAS terisi</small></button>` : S.rapor ? `<label class="btn" for="fileRaporAsli">2. Rapor Pendidikan terisi (Excel)<small>Pilih lagi file Rapor asli (.xlsx) untuk membuatnya</small><input type="file" id="fileRaporAsli" accept=".xlsx" hidden></label>` : ''}
   </div>
-  <details class="manual"><summary>Kondisi khusus: unduh tanpa verifikasi pengawas</summary><p class="small">Pakai hanya bila pengajuan daring tidak memungkinkan. Bagian nama, NIP, tanda tangan pengawas, tanggal verifikasi, dan penilaian lembar verifikasi akan kosong untuk diisi tangan.</p>
+  <details class="manual"><summary>Kondisi khusus: unduh tanpa verifikasi pengawas</summary><p class="small">Pakai hanya bila pengajuan daring tidak memungkinkan. Nama dan NIP pengawas tetap tercetak; tanda tangan pengawas, tanggal verifikasi, dan penilaian lembar verifikasi dikosongkan untuk diisi tangan.</p>
   <div class="row-actions"><button class="btn sm" id="dlLaporanManual" type="button">Unduh Laporan tanpa verifikasi</button>${S.rapor && S.rapor.berkas ? '<button class="btn sm" id="dlRaporManual" type="button">Unduh Rapor terisi tanpa verifikasi</button>' : ''}</div></details></div>`;
   if (API_URL() && S.identitas.npsn && S.ajuan && !rLaporan._cek) { rLaporan._cek = true; cekStatus(true).finally(() => { setTimeout(() => { rLaporan._cek = false; }, 30000); }); }
 }
@@ -788,7 +790,7 @@ function ajuanHtml() {
   let h = `<h3>Ajukan ke pengawas</h3>`;
   if (!API_URL()) return h + `<div class="notice">Pengajuan daring belum diaktifkan oleh admin. Laporan dapat langsung diunduh; bagian pengawas diisi tangan.</div>`;
   if (!I.npsn) return h + `<div class="notice warn">Isi <b>NPSN</b> di Langkah 1. NPSN dipakai sebagai kode penghubung dengan aplikasi pengawas.</div>`;
-  h += `<p class="small">Laporan dikirim ke pengawas berdasarkan NPSN <b>${esc(I.npsn)}</b>. Pengawas memeriksa dan menyetujuinya di aplikasi pengawas; setelah disetujui, nama, NIP, tanda tangan pengawas, dan tanggal verifikasi otomatis masuk ke laporan.</p>`;
+  h += `<p class="small">Laporan dikirim ${pembinaTeks(I.npsn) ? `ke pengawas pembina <b>${esc(pembinaTeks(I.npsn))}</b> ` : 'ke pengawas '}berdasarkan NPSN <b>${esc(I.npsn)}</b>. Pengawas memeriksa dan menyetujuinya di aplikasi pengawas; setelah disetujui, laporan tercetak “Disetujui secara elektronik” beserta nama, NIP pengawas, dan tanggal verifikasi (tanpa perlu tanda tangan basah pengawas).</p>`;
   const berubah = A && A.hash && hashNow && A.hash !== hashNow;
   if (V && V.status === 'disetujui' && V.hash === hashNow) h += `<div class="notice ok">✓ <b>Disetujui</b> oleh ${esc(V.nama || 'pengawas')} pada ${esc(tglIndo(V.tgl))}. Laporan siap diunduh.</div>`;
   else if (V && V.status === 'disetujui') h += `<div class="notice warn">Laporan pernah disetujui ${esc(V.nama || 'pengawas')} pada ${esc(tglIndo(V.tgl))}, tetapi <b>isinya berubah</b> sesudah itu. Ajukan ulang agar pengawas memeriksa versi terbaru.</div>`;
@@ -839,7 +841,7 @@ document.addEventListener('input', e => {
     setPath(t.dataset.p, t.value); save();
     if (t.dataset.ssh != null) { const a = S.arkas[+t.dataset.ssh]; if (a.rek) { a.rek = ''; a.max = null; } tampilSaran(t); }
     if (t.dataset.p.startsWith('arkas.')) { const ai = +t.dataset.p.split('.')[1]; const a = S.arkas[ai]; const inf = document.querySelector(`[data-info="${ai}"]`); if (inf) inf.innerHTML = infoSSH(a); const hi = document.querySelector(`[data-p="arkas.${ai}.harga"]`); if (hi) hi.classList.toggle('lewat', !!(a.max && num(a.harga) > a.max)); const td = document.querySelector(`[data-total="${ai}"]`); if (td) td.textContent = rp(num(a.jumlah) * num(a.harga)); if (t.classList.contains('est') && t.dataset.p.endsWith('harga')) { t.classList.remove('est'); const f = t.parentNode.querySelector('.flag'); if (f) f.remove(); } refreshRambu(); }
-    if (t.dataset.p === 'identitas.npsn') { const r = (window.SD_KOTA || {})[t.value.trim()]; if (r) { S.identitas.nama = r[0]; S.identitas.status = r[1]; save(); const n = $('#f_identitas_nama'), st = $('#f_identitas_status'); if (n) n.value = r[0]; if (st) st.value = r[1]; toast('Nama sekolah sesuai Dapodik: ' + r[0]); } }
+    if (t.dataset.p === 'identitas.npsn') { const r = (window.SD_KOTA || {})[t.value.trim()]; if (r) { S.identitas.nama = r[0]; S.identitas.status = r[1]; save(); const n = $('#f_identitas_nama'), st = $('#f_identitas_status'); if (n) n.value = r[0]; if (st) st.value = r[1]; toast('Nama sekolah sesuai Dapodik: ' + r[0]); } const pb = $('#f_pembina'); if (pb) pb.value = pembinaTeks(t.value); }
   }
 });
 document.addEventListener('change', async e => {

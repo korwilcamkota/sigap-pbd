@@ -22,7 +22,7 @@ function render() {
   if (!String(window.SIGAP_API || '').trim()) { $('#pgTab').innerHTML = ''; $('#pgAksi').innerHTML = ''; v.innerHTML = `<h1>Aplikasi pengawas</h1><div class="notice warn">Server pengajuan belum diaktifkan oleh admin, sehingga aplikasi pengawas belum dapat dipakai. Sekolah tetap dapat mengunduh laporan tanpa verifikasi.</div>`; return; }
   if (!sesi) { $('#pgTab').innerHTML = ''; $('#pgAksi').innerHTML = ''; v.innerHTML = masukHtml(); return; }
   $('#pgAksi').innerHTML = `<span class="small" style="color:#dfe7f3;align-self:center">${esc(sesi.nama)}</span><a class="btn ghost small-hide" href="panduan/Panduan-SIGAP-PBD-untuk-Pengawas.docx" download="Panduan SIGAP PBD untuk Pengawas.docx">Panduan</a><button class="btn ghost" id="pgKeluar" type="button">Keluar</button>`;
-  $('#pgTab').innerHTML = [['binaan', 'Sekolah binaan'], ['profil', 'Profil dan tanda tangan']].map(([k, t], i) => `<button type="button" class="step ${tab === k || (k === 'binaan' && tab === 'periksa') ? 'on' : ''}" data-tab="${k}"><b>Menu ${i + 1}</b><span>${t}</span></button>`).join('');
+  $('#pgTab').innerHTML = [['binaan', 'Sekolah binaan'], ['profil', 'Profil']].map(([k, t], i) => `<button type="button" class="step ${tab === k || (k === 'binaan' && tab === 'periksa') ? 'on' : ''}" data-tab="${k}"><b>Menu ${i + 1}</b><span>${t}</span></button>`).join('');
   v.innerHTML = tab === 'profil' ? profilHtml() : tab === 'periksa' && periksa ? periksaHtml() : binaanHtml();
 }
 
@@ -47,7 +47,7 @@ async function masuk() {
       o = await G().api('pDaftar', { nip, kode, nama: $('#pgNama').value });
     } else o = await G().api('pMasuk', { nip, kode });
     sesi = { nip: o.nip || nip, kode, nama: o.nama, ttd: o.ttd || '' }; simpanSesi(); daftarBaru = false; tab = 'binaan';
-    await muatDaftar(); if (!sesi.ttd) toast('Unggah scan tanda tangan di menu Profil agar tercetak di laporan.');
+    await muatDaftar();
   } catch (e) { toast(e.message); }
 }
 
@@ -98,7 +98,7 @@ function periksaHtml() {
     <td><input type="text" data-vc="${i}" value="${esc((V.catatan || [])[i] || '')}" aria-label="Catatan aspek ${i + 1}"></td></tr>`; }).join('')}
   </tbody></table></div>
   <div class="field" style="margin-top:10px"><label for="pgRekom">Rekomendasi pengawas</label><textarea id="pgRekom" style="min-height:80px">${esc(V.rekom || '')}</textarea></div>
-  ${sesi.ttd ? '' : '<div class="notice warn">Tanda tangan Anda belum diunggah. Laporan tetap dapat disetujui, tetapi kolom tanda tangan pengawas akan kosong. Unggah di menu Profil.</div>'}
+  
   <div class="row-actions">${P.status === 'disetujui' ? `<button class="btn primary" id="pgSetujui" type="button">Simpan perubahan penilaian</button><button class="btn danger" id="pgBatal" type="button">Batalkan persetujuan</button>` : `<button class="btn primary" id="pgSetujui" type="button">Setujui laporan</button>`}</div></div>`;
 }
 async function setujui() {
@@ -116,12 +116,12 @@ async function batal() {
 }
 
 function profilHtml() {
-  return `<h1>Profil dan tanda tangan</h1><p class="lead">Nama, NIP, dan tanda tangan ini otomatis masuk ke lembar pengesahan dan lembar verifikasi setiap laporan yang Anda setujui.</p>
+  return `<h1>Profil</h1><p class="lead">Nama dan NIP ini otomatis masuk ke lembar pengesahan dan lembar verifikasi setiap laporan yang Anda setujui.</p>
   <div class="card" style="max-width:640px"><div class="grid">
     <div class="field"><label for="pgPNama">Nama lengkap dan gelar</label><input id="pgPNama" type="text" value="${esc(sesi.nama)}"></div>
     <div class="field"><label>NIP</label><input type="text" value="${esc(sesi.nip)}" disabled></div></div>
-    <div class="field" style="margin-top:12px"><label for="pgTtd">Scan tanda tangan (PNG/JPG, latar putih atau transparan)</label><input id="pgTtd" type="file" accept="image/png,image/jpeg">${sesi.ttd ? `<img class="sigimg" src="${sesi.ttd}" alt="Tanda tangan pengawas">` : ''}</div>
-    <div class="row-actions" style="margin-top:12px"><button class="btn primary" id="pgSimpanProfil" type="button">Simpan profil</button>${sesi.ttd ? '<button class="btn sm danger" id="pgHapusTtd" type="button">Hapus tanda tangan</button>' : ''}</div></div>`;
+    <p class="small" style="margin-top:12px">Tidak perlu scan tanda tangan. Persetujuan dari akun ini menjadi pengesahan; di laporan tercetak “Disetujui secara elektronik melalui aplikasi SIGAP PBD” beserta nama, NIP, dan tanggal.</p>
+    <div class="row-actions" style="margin-top:12px"><button class="btn primary" id="pgSimpanProfil" type="button">Simpan profil</button></div></div>`;
 }
 function kecilkan(file) { // perkecil gambar tanda tangan agar ringan disimpan
   return new Promise((res, rej) => { const fr = new FileReader(); fr.onerror = rej; fr.onload = () => { const im = new Image(); im.onerror = rej; im.onload = () => { const s = Math.min(1, 600 / im.width); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/png')); }; im.src = fr.result; }; fr.readAsDataURL(file); });

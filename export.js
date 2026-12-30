@@ -73,9 +73,10 @@ function aspekVerif(S, c, pg, lj) {
 /* ================= MODEL LAPORAN ================= */
 function model(S, lampiranSaja) {
   const g = G(); const R = S.rapor;
-  /* data pengawas hanya dari verifikasi di aplikasi pengawas; bila belum disetujui, dikosongkan untuk diisi tangan */
+  /* data pengawas dari verifikasi di aplikasi pengawas (tanpa scan tanda tangan: persetujuan di akun pengawas menjadi pengesahannya);
+     bila belum disetujui, nama dan NIP pengawas pembina diambil dari daftar NPSN, tanda tangan diisi tangan */
   const V = S.verif && S.verif.status === 'disetujui' ? S.verif : null;
-  const I = Object.assign({}, S.identitas, V ? { pengawas: V.nama || '', nipPengawas: V.nip || '', ttdPengawas: V.ttd || '', tglVerif: V.tgl || '' } : { pengawas: '', nipPengawas: '', ttdPengawas: '', tglVerif: '' });
+  const I = Object.assign({}, S.identitas, V ? { pengawas: V.nama || '', nipPengawas: V.nip || '', ttdPengawas: 'SETUJU', tglVerif: V.tgl || '' } : (pb => ({ pengawas: pb, nipPengawas: (window.NIP_PENGAWAS || {})[pb] || '', ttdPengawas: '', tglVerif: '' }))(((window.SD_KOTA || {})[S.identitas.npsn] || [])[2] || ''));
   if (!R) throw new Error('Unggah Rapor terlebih dahulu.');
   const lj = LJ(); if (lj) lj.ensure();
   const c = g.hitung(); const nama = I.nama || R.nama; const ind = k => g.indByKode(k) || {};
@@ -390,7 +391,7 @@ async function laporan(S, lampiranSaja) {
   const C = AlignmentType.CENTER;
   const cp = (t, o = {}) => new Paragraph({ alignment: C, children: [run(t, o)], spacing: { before: o.before || 0, after: o.after || 0 } });
   const img = async (u, h, maxW) => { const s = await imgSize(u); const w = Math.min(maxW, Math.round(s.w / s.h * h)); return new ImageRun({ data: dataURLtoBytes(u), type: /png/.test(u.slice(0, 30)) ? 'png' : 'jpg', transformation: { width: w, height: Math.round(w / (s.w / s.h)) } }); };
-  const sig = async u => u ? [new Paragraph({ alignment: C, children: [await img(u, 70, 200)] })] : [new Paragraph({ children: [], spacing: { before: 1000 } })];
+  const sig = async u => u === 'SETUJU' ? [new Paragraph({ alignment: C, spacing: { before: 200, after: 0 }, children: [run('✓ Disetujui secara elektronik', { italics: true, size: 20 })] }), new Paragraph({ alignment: C, spacing: { before: 0, after: 200 }, children: [run('melalui aplikasi SIGAP PBD', { italics: true, size: 20 })] })] : u ? [new Paragraph({ alignment: C, children: [await img(u, 70, 200)] })] : [new Paragraph({ children: [], spacing: { before: 1000 } })];
   const noB = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }; const nb = { top: noB, bottom: noB, left: noB, right: noB };
   const sc = (lines, im, w) => new TableCell({ borders: nb, width: { size: w, type: WidthType.DXA }, children: [...lines.slice(0, 2).map(t => new Paragraph({ alignment: C, children: [run(t)], spacing: { after: 0 } })), ...im, ...lines.slice(2).map((t, i) => new Paragraph({ alignment: C, children: [run(t, { bold: i === 0, underline: i === 0 })], spacing: { after: 0 } }))] });
   const tempatTgl = `${I.tempat || 'Kudus'}, ${tgl(I.tanggal)}`;
@@ -476,7 +477,7 @@ function pratinjau(S, lampiranSaja) {
   const heads = []; md.secs.forEach(s => s.b.forEach(b => { if (b.t === 'h1' || b.t === 'h2' || b.t === 'hc') heads.push(b); }));
   const toc = []; let hid = 0;
   const tempatTgl = `${e(I.tempat || 'Kudus')}, ${e(tgl(I.tanggal))}`;
-  const ttd = (u) => u ? `<img src="${u}" alt="">` : '<div class="sp"></div>';
+  const ttd = (u) => u === 'SETUJU' ? '<div style="font-style:italic;margin:10px 0">✓ Disetujui secara elektronik<br>melalui aplikasi SIGAP PBD</div>' : u ? `<img src="${u}" alt="">` : '<div class="sp"></div>';
   const blk = b => {
     switch (b.t) {
       case 'cover': { const th = (I.tanggal ? new Date(I.tanggal + 'T00:00:00') : new Date()).getFullYear();
