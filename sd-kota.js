@@ -59,5 +59,5 @@ window.SD_KOTA = {
 window.NIP_PENGAWAS = {
   'Kris Hardi Wiyono, S.Pd., M.Pd.': '19690203 199803 1 009',
   'Tri Dedy Widiyanto, S.Pd.': '',
-  'Nurul Azkiyah, S.Pd., M.Pd.': ''
+  'Nurul Azkiyah, S.Pd., M.Pd.': '19860530 200903 2 010'
 };
