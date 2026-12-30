@@ -58,6 +58,6 @@ window.SD_KOTA = {
 /* NIP pengawas pembina (tampil otomatis di laporan sebelum disetujui; setelah disetujui dipakai NIP dari akun pengawas) */
 window.NIP_PENGAWAS = {
   'Kris Hardi Wiyono, S.Pd., M.Pd.': '19690203 199803 1 009',
-  'Tri Dedy Widiyanto, S.Pd.': '',
+  'Tri Dedy Widiyanto, S.Pd.': '19860516 201001 1 009',
   'Nurul Azkiyah, S.Pd., M.Pd.': '19860530 200903 2 010'
 };
